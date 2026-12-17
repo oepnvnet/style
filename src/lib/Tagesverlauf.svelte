@@ -2,23 +2,31 @@
   import { stufe, prozent } from "./stufe.js";
 
   /**
-   * Der Tag in 24 Säulen. werte: je Stunde { anteil, last }, anteil in Prozent färbt, last (0 bis 1) gibt die Höhe.
+   * Der Tag in 24 Säulen. werte: je Stunde { anteil } in Prozent. Die Höhe ist der pünktliche Anteil auf einer Achse von
+   * 70 % (oder dem nächsten Zehner unter der schlechtesten Stunde) bis 100 %; beide Enden stehen links daran.
+   * Die Farbe sagt dasselbe in drei Stufen.
    * wahlbar: die Säulen sind Knöpfe und wählen ein Fenster von drei Stunden; gewaehlt ist dessen erste Stunde oder null.
-   * onwahl(stunde) meldet die neue Wahl. Ohne wahlbar trägt die höchste Säule ihren Anteil.
+   * onwahl(stunde) meldet die neue Wahl. Ohne wahlbar trägt die schlechteste Stunde ihren Anteil.
    * Stunden ohne Wert (fehlt am Ende, null oder ohne anteil) bleiben leer; ohne jeden Wert steht „Noch keine Daten“ über der Achse.
    */
   let { werte = [], gewaehlt = $bindable(null), wahlbar = false, onwahl, ...rest } = $props();
 
-  const da = (w) => w != null && Number.isFinite(w.anteil) && Number.isFinite(w.last);
+  const da = (w) => w != null && Number.isFinite(w.anteil);
+  const anteil = (h) => Math.max(0, Math.min(100, werte[h].anteil));
+  const stunden = $derived(Array.from({ length: 24 }, (_, h) => h).filter((h) => da(werte[h])));
+  // Unteres Ende der Achse: 70 %, an einem schlechten Tag der nächste Zehner unter der schlechtesten Stunde
+  const unten = $derived(Math.min(70, Math.floor(Math.min(100, ...stunden.map(anteil)) / 10) * 10));
   const saeulen = $derived(
     Array.from({ length: 24 }, (_, h) => {
-      const w = werte[h];
-      if (!da(w)) return { h, leer: true, wort: `${h} Uhr: keine Daten` };
-      return { h, stufe: stufe(w.anteil), hoehe: 8 + Math.max(0, Math.min(1, w.last)) * 92, wort: `${h} Uhr: ${prozent(w.anteil)} pünktlich` };
+      if (!da(werte[h])) return { h, leer: true, wort: `${h} Uhr: keine Daten` };
+      // Eine Säule am unteren Ende bleibt als schmaler Streifen sichtbar
+      const hoehe = Math.max(4, ((anteil(h) - unten) / (100 - unten)) * 100);
+      return { h, stufe: stufe(werte[h].anteil), hoehe, wort: `${h} Uhr: ${prozent(werte[h].anteil)} pünktlich` };
     }),
   );
-  const leer = $derived(saeulen.every((s) => s.leer));
-  const spitze = $derived(saeulen.reduce((best, s) => (!s.leer && (best < 0 || werte[s.h].last > werte[best].last) ? s.h : best), -1));
+  const leer = $derived(!stunden.length);
+  // Die Stunde mit dem kleinsten Anteil trägt ihre Zahl; bei Gleichstand die frühere
+  const tief = $derived(stunden.reduce((best, h) => (best < 0 || werte[h].anteil < werte[best].anteil ? h : best), -1));
   const imFenster = (h) => gewaehlt != null && h >= gewaehlt && h < gewaehlt + 3;
 
   let gruppe = $state();
@@ -39,7 +47,8 @@
 </script>
 
 <div class="tagesverlauf" class:mitwort={!wahlbar} {...rest}>
-  <div class="saeulen" bind:this={gruppe} role="group" aria-label={wahlbar ? "Stunden wählen" : "Pünktlichkeit je Stunde"}>
+  <div class="achse" aria-hidden="true"><span>{prozent(100)}</span><span>{prozent(unten)}</span></div>
+  <div class="saeulen" bind:this={gruppe} role="group" aria-label={wahlbar ? "Stunden wählen" : "Pünktlich je Stunde"}>
     {#each saeulen as s}
       {#if wahlbar}
         <button
@@ -55,7 +64,7 @@
       {:else}
         <span class="spalte" role="img" title={s.wort} aria-label={s.wort}>
           {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" style:height="{s.hoehe}%">
-            {#if s.h === spitze}<em class:links={s.h < 2} class:rechts={s.h > 21}>{prozent(werte[s.h].anteil)}</em>{/if}
+            {#if s.h === tief}<em class:links={s.h < 2} class:rechts={s.h > 21}>{prozent(werte[s.h].anteil)}</em>{/if}
           </i>{/if}
         </span>
       {/if}
@@ -68,10 +77,16 @@
 </div>
 
 <style>
-  .tagesverlauf { width: 100%; }
+  /* Links die Achse mit ihren beiden Enden, rechts die Säulen und darunter die Stunden */
+  .tagesverlauf { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--a-2); }
   .mitwort { padding-top: var(--a-5); }
   .saeulen, .stunden { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: var(--a-1); }
-  .saeulen { height: 96px; position: relative; }
+  .saeulen { height: 96px; position: relative; border-top: 1px dashed var(--linie); border-bottom: 1px solid var(--linie-2); }
+  .stunden { grid-column: 2; }
+  /* Die beiden Zahlen stehen mittig auf der gestrichelten Linie oben und der Grundlinie unten */
+  .achse { position: relative; height: 96px; font-size: 12px; line-height: 16px; color: var(--tinte-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .achse span { position: absolute; right: 0; top: -8px; }
+  .achse span + span { top: auto; bottom: -8px; }
 
   .spalte { display: flex; align-items: flex-end; height: 100%; min-width: 0; padding: 0; border: 0; background: none; border-radius: var(--r-saeule) var(--r-saeule) 0 0; }
   button.spalte { cursor: pointer; }

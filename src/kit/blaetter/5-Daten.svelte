@@ -38,7 +38,8 @@
   let vergleich = $state("Stuttgart");
 
   const TAG = [.14, .1, .08, .1, .16, .3, .5, .72, .62, .42, .36, .34, .4, .46, .44, .56, .78, 1, .84, .58, .42, .32, .24, .18];
-  const WERTE = TAG.map((last) => ({ anteil: Math.round(98 - last * 19), last }));
+  // Je voller die Stunde, desto weniger pünktlich
+  const WERTE = TAG.map((last) => ({ anteil: Math.round(98 - last * 19) }));
 
   const TEILE = [
     { name: "pünktlich", anteil: 90.1, stufe: "gut" },
@@ -81,7 +82,8 @@
 <div class="zeile"><span class="was">Zustand</span><div class="probe"><Zustand stufe="gut">in Betrieb</Zustand><Zustand stufe="zaeh">zeitweise</Zustand><Zustand stufe="schlecht">außer Betrieb</Zustand></div></div>
 
 <h3>Tagesverlauf</h3>
-<div class="zeile"><span class="was">Säulen mit Spitze</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
+<div class="zeile" id="tagesverlauf"><span class="was">Pünktlich je Stunde</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
+<div class="zeile" id="tagesverlauf-alternative"><span class="was">Vorschlag: nur Stunden unter 90 % farbig</span><div class="probe breit nurzaeh"><Tagesverlauf werte={WERTE} /></div></div>
 <div class="zeile"><span class="was">Früher Morgen, erst sieben Stunden</span><div class="probe breit"><Tagesverlauf werte={WERTE.slice(0, 7)} /></div></div>
 <div class="zeile"><span class="was">Ohne Daten</span><div class="probe breit"><Tagesverlauf werte={[]} /></div></div>
 
@@ -118,6 +120,8 @@
   .fahrten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-2) var(--a-6); }
   .tafelstunde { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 var(--a-5); align-items: center; padding: var(--a-3) 0; }
   .karte { display: block; max-width: 480px; }
+  /* Nur zur Ansicht: Stunden ab 90 % grau, Farbe nur, wo es hakt */
+  .nurzaeh :global(.saeule.gut) { --f: var(--linie-2); }
   @media (max-width: 640px) {
     .fahrten { grid-template-columns: minmax(0, 1fr); }
     .tafelstunde { grid-template-columns: 48px minmax(0, 1fr); gap: 0 var(--a-4); }
