@@ -3,7 +3,8 @@
 
   /**
    * Was die Punkte auf der Karte der Fahrzeuge heißen: eine Zeile, auf schmalen Schirmen zwei.
-   * Die Texte folgen stufeVerspaetung: pünktlich, 1 bis 9 Minuten später, ab 10 Minuten, ohne gemeldete Zeiten.
+   * Die Texte folgen stufeVerspaetung: pünktlich, 1 bis 9 Minuten später, ab 10 Minuten, ohne gemeldete Zeiten (das
+   * Fahrzeug steht dann da, wo es laut Fahrplan wäre).
    */
   let { ...rest } = $props();
 
@@ -11,7 +12,7 @@
     { stufe: "gut", text: "pünktlich" },
     { stufe: "zaeh", text: "bis 9 Minuten später" },
     { stufe: "schlecht", text: "10 Minuten und mehr" },
-    { stufe: "ohne", text: "ohne Zeiten, nach Fahrplan" },
+    { stufe: "ohne", text: "meldet keine Zeiten" },
   ];
 </script>
 

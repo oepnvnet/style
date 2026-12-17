@@ -50,7 +50,7 @@ describe("Fahrzeuglegende", () => {
   it("nennt alle vier Stufen in Worten", () => {
     const { container } = render(Fahrzeuglegende);
     const zeilen = [...container.querySelectorAll("li")];
-    expect(zeilen.map((z) => z.textContent.trim())).toEqual(["pünktlich", "bis 9 Minuten später", "10 Minuten und mehr", "ohne Zeiten, nach Fahrplan"]);
+    expect(zeilen.map((z) => z.textContent.trim())).toEqual(["pünktlich", "bis 9 Minuten später", "10 Minuten und mehr", "meldet keine Zeiten"]);
     expect(zeilen.map((z) => z.querySelector("svg").classList[1])).toEqual(["gut", "zaeh", "schlecht", "ohne"]);
   });
 });
