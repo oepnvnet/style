@@ -23,10 +23,15 @@ export function achse(zeilen, rand = 30) {
   return { von, bis: Math.max(bis, von + 30) };
 }
 
-/** Die Marken der Achse alle 30 Minuten: [{ m, text, voll }]; voll heißt zur vollen Stunde. */
-export function marken({ von, bis }) {
+/**
+ * Die Marken der Achse: [{ m, text, voll }], alle 30 Minuten oder seltener, damit sie bei `breite` Pixeln mindestens
+ * `abstand` auseinander stehen (30, 60, 120 oder 180 Minuten, an der Uhr ausgerichtet). voll: zur vollen Stunde.
+ */
+export function marken({ von, bis }, breite = Infinity, abstand = 44) {
+  const proMinute = breite / Math.max(1, bis - von);
+  const schritt = [30, 60, 120, 180].find((s) => s * proMinute >= abstand) ?? 180;
   const aus = [];
-  for (let m = von; m <= bis; m += 30) aus.push({ m, text: uhr(m).replace(/^0/, ""), voll: m % 60 === 0 });
+  for (let m = Math.ceil(von / schritt) * schritt; m <= bis; m += schritt) aus.push({ m, text: uhr(m).replace(/^0/, ""), voll: m % 60 === 0 });
   return aus;
 }
 

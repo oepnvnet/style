@@ -18,7 +18,16 @@
   let { zeilen = [], offen = "", onwahl, unter, ...rest } = $props();
 
   const a = $derived(achse(zeilen));
-  const m = $derived(marken(a));
+  // Die Achse misst ihre Breite und setzt so viele Uhrzeiten, wie Platz haben
+  let kopfSpur = $state();
+  let breite = $state(Infinity);
+  $effect(() => {
+    if (!kopfSpur || typeof ResizeObserver === "undefined") return;
+    const r = new ResizeObserver(([e]) => { if (e.contentRect.width > 0) breite = e.contentRect.width; });
+    r.observe(kopfSpur);
+    return () => r.disconnect();
+  });
+  const m = $derived(marken(a, breite));
   const x = (t) => lage(a, t);
   const umstiege = $derived(zeilen.some((z) => (z.teile?.length ?? 0) > 1));
   const gerissen = $derived(zeilen.some((z) => z.verpasst?.length));
@@ -27,7 +36,7 @@
 <div class="zeitleiste" {...rest}>
   <div class="kopf" aria-hidden="true">
     <span></span>
-    <span class="spur">{#each m as k (k.m)}<span class="marke" class:halb={!k.voll} class:links={x(k.m) < 3} class:rechts={x(k.m) > 97} style:left="{x(k.m)}%">{k.text}</span>{/each}</span>
+    <span class="spur" bind:this={kopfSpur}>{#each m as k (k.m)}<span class="marke" class:links={x(k.m) < 3} class:rechts={x(k.m) > 97} style:left="{x(k.m)}%">{k.text}</span>{/each}</span>
     <span class="r">pünktlich</span>
   </div>
 
@@ -140,7 +149,11 @@
   /* Telefon: schmalere Spalten, nur die vollen Stunden an der Achse */
   @media (max-width: 560px) {
     .zeitleiste { --zeit: 104px; --rechts: 56px; column-gap: var(--a-2); grid-template-columns: var(--zeit) minmax(0, 1fr) var(--rechts) 0; }
-    .marke.halb { display: none; }
+    /* Uhrzeit und Linie untereinander: die Spur bekommt die Breite */
+    .zeitleiste { --zeit: 64px; }
+    .zeit { flex-direction: column; align-items: flex-start; gap: 0; }
+    .uhr { width: auto; height: 24px; padding: 0 6px; margin-left: -6px; border-radius: 12px; }
+    .name { max-width: 100%; font-size: 12px; line-height: 16px; }
     .punkt { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
     .plan { height: 18px; margin-top: -9px; }
     .pfeil { display: none; }

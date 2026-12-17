@@ -21,6 +21,9 @@ describe("zeitleiste.js", () => {
     expect(achse([{ ...ZEILEN[0], spaet: h("11:00") }]).bis).toBe(h("08:00"));
     expect(marken({ von: h("06:30"), bis: h("07:30") }).map((k) => [k.text, k.voll])).toEqual([["6:30", false], ["7:00", true], ["7:30", false]]);
     expect(lage({ von: 0, bis: 100 }, 150)).toBe(100);
+    // Schmal: fünf Stunden auf 140 Pixeln, nur alle zwei Stunden eine Uhrzeit
+    expect(marken({ von: h("06:00"), bis: h("11:00") }, 140).map((k) => k.text)).toEqual(["6:00", "8:00", "10:00"]);
+    expect(marken({ von: h("06:30"), bis: h("08:00") }, 600).map((k) => k.text)).toEqual(["6:30", "7:00", "7:30", "8:00"]);
     expect(uhr(1450)).toBe("00:10");
   });
 });
