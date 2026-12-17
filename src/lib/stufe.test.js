@@ -5,12 +5,14 @@ import { stufe, stufeVonZehn, prozent } from "./stufe.js";
 const p = (zahl) => `${zahl}${String.fromCharCode(160)}%`;
 
 describe("stufe", () => {
-  it("teilt Prozent an 90 und 82", () => {
+  it("teilt Prozent an 90 und 82, nach dem ganzen Wert, der auch dasteht", () => {
     expect(stufe(100)).toBe("gut");
     expect(stufe(90)).toBe("gut");
-    expect(stufe(89.9)).toBe("zaeh");
+    expect(stufe(89.6)).toBe("gut");
+    expect(stufe(89.4)).toBe("zaeh");
     expect(stufe(82)).toBe("zaeh");
-    expect(stufe(81.9)).toBe("schlecht");
+    expect(stufe(81.5)).toBe("zaeh");
+    expect(stufe(81.4)).toBe("schlecht");
     expect(stufe(0)).toBe("schlecht");
   });
 
