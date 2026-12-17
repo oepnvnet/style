@@ -11,12 +11,12 @@
 
 {#if href && !disabled}
   <a class="knopf {art}" {href} aria-busy={laedt || undefined} {...rest}>
-    {#if laedt}<span class="dreh" aria-hidden="true"></span>{:else if symbol}<Symbol name={symbol} />{/if}
+    {#if laedt}<span class="dreh"><Symbol name="laden" /></span>{:else if symbol}<Symbol name={symbol} />{/if}
     {@render children?.()}
   </a>
 {:else}
   <button class="knopf {art}" {type} disabled={disabled || laedt} class:laedt aria-busy={laedt || undefined} {...rest}>
-    {#if laedt}<span class="dreh" aria-hidden="true"></span>{:else if symbol}<Symbol name={symbol} />{/if}
+    {#if laedt}<span class="dreh"><Symbol name="laden" /></span>{:else if symbol}<Symbol name={symbol} />{/if}
     {@render children?.()}
   </button>
 {/if}
@@ -37,7 +37,7 @@
   .knopf:disabled { cursor: default; }
   .knopf:disabled:not(.laedt) { background: var(--flaeche); color: var(--tinte-3); box-shadow: none; text-decoration-color: transparent; }
 
-  .dreh { width: 16px; height: 16px; border-radius: 50%; border: 2.4px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; animation: dreh .8s linear infinite; }
+  .dreh { display: block; animation: dreh .8s linear infinite; }
   @keyframes dreh { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .dreh { animation: none; } }
 </style>

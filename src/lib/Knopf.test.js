@@ -21,6 +21,7 @@ describe("Knopf", () => {
     expect(onclick).not.toHaveBeenCalled();
     expect(knopf.getAttribute("aria-busy")).toBe("true");
     expect(knopf.disabled).toBe(true);
+    expect(knopf.querySelector(".dreh svg").dataset.symbol).toBe("laden");
   });
 
   it("trägt die Art als Klasse, Haupt ist die Vorgabe", () => {

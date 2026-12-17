@@ -12,7 +12,7 @@ describe("Zurueck", () => {
     render(Zurueck, { href: "/de", children: text("Deutschland") });
     const verweis = screen.getByRole("link", { name: "Deutschland" });
     expect(verweis.getAttribute("href")).toBe("/de");
-    expect(verweis.querySelector("svg path").getAttribute("d")).toBe("M12 4.5 6.5 10l5.5 5.5");
+    expect(verweis.querySelector("svg").dataset.symbol).toBe("zurueck");
     expect(screen.queryByRole("button")).toBeNull();
   });
 

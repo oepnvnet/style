@@ -32,7 +32,7 @@ npm install github:oepnvnet/style
 
 | Ordner | Inhalt |
 |---|---|
-| `src/lib` | Bausteine, `grund.css`, Symbole, Schrift |
+| `src/lib` | Bausteine, `grund.css`, Symbole (Lucide), Schrift |
 | `src/kit` | die Seite, die alle Bausteine zeigt |
 | `marke/zeichen` | Zeichen und Wortmarke als SVG |
 | `marke/social` | Vorlagen für Beiträge, Story, Vorschaubild, Profilbild |
@@ -44,9 +44,10 @@ npm install github:oepnvnet/style
 - Alles Bedienbare ist 44 Pixel hoch und ganz rund. Abstände gehen in Schritten von 8.
 - Gelb steht für die Marke und für die eine Hauptaktion einer Ansicht. Gelbe Formen sind rund.
 - Ausgewählt ist immer schwarz.
+- Symbole kommen aus Lucide, nur über `Symbol`, 20 oder 16 Pixel groß. Ein fehlendes Symbol wird in `symbole.js` aus Lucide ergänzt, nie selbst gezeichnet.
 - Farbe trägt nie allein Bedeutung: zu jeder Stufe gehört ein Wort oder eine Zahl.
 - Daten werden gezeichnet, wo ein Bild mehr sagt als eine Liste.
 
 ## Lizenzen
 
-Der Code steht unter [AGPL-3.0](LICENSE). Die Schrift Poppins steht unter der [SIL Open Font License](src/lib/schrift/OFL.txt). Die Umrisse der Länder stammen aus VG2500, © GeoBasis-DE / BKG, Datenlizenz Deutschland Namensnennung 2.0.
+Der Code steht unter [AGPL-3.0](LICENSE). Die Schrift Poppins steht unter der [SIL Open Font License](src/lib/schrift/OFL.txt). Die Symbole stammen aus [Lucide](https://lucide.dev) unter der [ISC-Lizenz](src/lib/LUCIDE-LICENSE.txt). Die Umrisse der Länder stammen aus VG2500, © GeoBasis-DE / BKG, Datenlizenz Deutschland Namensnennung 2.0.

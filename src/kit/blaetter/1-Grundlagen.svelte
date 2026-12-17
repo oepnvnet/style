@@ -8,7 +8,7 @@
     ["Pünktlich", "--f-gut"], ["Später", "--f-zaeh"], ["Ausgefallen", "--f-schlecht"],
   ];
   const namen = { suche: "Suche", zurueck: "Zurück", weiter: "Weiter", unten: "Aufklappen", zu: "Schließen", haken: "Erledigt", plus: "Hinzufügen", teilen: "Teilen", kalender: "Datum", uhr: "Zeit",
-    filter: "Filter", info: "Hinweis", warnung: "Vorsicht", aufzug: "Aufzug", rolltreppe: "Rolltreppe", sonne: "Hell", mond: "Dunkel" };
+    filter: "Filter", info: "Hinweis", warnung: "Vorsicht", aufzug: "Aufzug", rolltreppe: "Rolltreppe", sonne: "Hell", mond: "Dunkel", laden: "Lädt" };
 
   // Die Werte stehen in grund.css; hier werden sie nur abgelesen, damit die Seite nie etwas anderes zeigt als gilt
   let werte = $state({});
@@ -57,9 +57,10 @@
 <h3>Symbole</h3>
 <div class="symbole">
   {#each Object.keys(SYMBOLE) as name}
-    <span><Symbol {name} groesse={24} />{namen[name] ?? name}</span>
+    <span><Symbol {name} />{namen[name] ?? name}<Symbol {name} groesse="klein" /></span>
   {/each}
 </div>
+<p class="herkunft">Aus Lucide, ISC-Lizenz. 20 Pixel neben Text und in Knöpfen, 16 in dichten Zeilen.</p>
 
 <style>
   .zeichen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a-4); }
@@ -84,7 +85,8 @@
   .formen span { display: grid; gap: var(--a-2); justify-items: start; }
   .formen i { display: block; background: var(--flaeche); }
 
-  .symbole { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--a-5) var(--a-2); }
-  .symbole span { display: grid; justify-items: center; gap: var(--a-2); font-size: 12px; color: var(--tinte-2); }
+  .symbole { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0 var(--a-5); }
+  .symbole span { height: var(--h); display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; align-items: center; gap: var(--a-3); color: var(--tinte-2); }
   .symbole span :global(svg) { color: var(--tinte); }
+  .herkunft { margin-top: var(--a-3); font-size: var(--t-klein); color: var(--tinte-2); }
 </style>

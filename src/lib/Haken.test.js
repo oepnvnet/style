@@ -13,9 +13,11 @@ describe("Haken", () => {
     expect(screen.getByRole("checkbox", { name: "S-Bahn" }).checked).toBe(false);
   });
 
-  it("zeigt den Zustand aus an", () => {
+  it("zeigt den Zustand an, der Haken ist das Lucide-Symbol direkt hinter dem Kästchen", () => {
     render(Haken, { children: text("ICE und IC"), an: true });
-    expect(screen.getByRole("checkbox", { name: "ICE und IC" }).checked).toBe(true);
+    const kaestchen = screen.getByRole("checkbox", { name: "ICE und IC" });
+    expect(kaestchen.checked).toBe(true);
+    expect(kaestchen.nextElementSibling.dataset.symbol).toBe("haken");
   });
 
   it("hakt per Klick auf die Beschriftung an und schreibt in den gebundenen Wert", async () => {
