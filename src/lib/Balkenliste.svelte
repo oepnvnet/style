@@ -11,8 +11,9 @@
    * bis: der Wert am rechten Ende der Balken; Vorgabe der größte Wert, für Anteile 100. Werte unter 0 haben keinen Balken.
    * onwahl(zeile): Zeilen ohne href werden Knöpfe und melden die Wahl.
    * breit: lange Namen (Strecken „A → B“, Bahnhöfe mit Zusatz) bekommen bis zu 24 em statt 14 em.
+   * umbruch: lange Namen brechen in eine zweite Zeile um, statt mitten im Wort abgeschnitten zu werden.
    */
-  let { zeilen = [], ordnung = "absteigend", anzahl = 8, menge = "Einträge", bis = null, format = zahl, onwahl, breit = false, ...rest } = $props();
+  let { zeilen = [], ordnung = "absteigend", anzahl = 8, menge = "Einträge", bis = null, format = zahl, onwahl, breit = false, umbruch = false, ...rest } = $props();
 
   function zahl(w) {
     return Number(w).toLocaleString("de-DE", { maximumFractionDigits: 1 });
@@ -31,7 +32,7 @@
   const sichtbar = $derived(alle || !gekuerzt ? sortiert : sortiert.slice(0, anzahl));
 </script>
 
-<div class="balkenliste" class:breit {...rest}>
+<div class="balkenliste" class:breit class:umbruch {...rest}>
   <ul>
     {#each sichtbar as z, i (z.name + "\n" + i)}
       {@const text = z.text ?? format(z.wert)}
@@ -64,6 +65,9 @@
   .zeile { width: 100%; height: 40px; display: grid; grid-template-columns: minmax(0, 14em) minmax(40px, 1fr) minmax(3.5em, max-content);
     gap: var(--a-3); align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; }
   .breit .zeile { grid-template-columns: minmax(0, 24em) minmax(40px, 1fr) minmax(3.5em, max-content); }
+  /* Mit umbruch darf der Name zwei Zeilen nehmen; die Zeile wächst dann mit */
+  .umbruch .zeile { height: auto; min-height: 40px; padding: var(--a-1) 0; }
+  .umbruch .name { white-space: normal; overflow: visible; line-height: 1.3; }
   .wahl { height: 44px; cursor: pointer; border-radius: var(--a-2); }
   .wahl:hover .name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-color: var(--linie-2); }
   .wahl:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }

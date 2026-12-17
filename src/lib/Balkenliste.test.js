@@ -66,6 +66,13 @@ describe("Balkenliste", () => {
     expect(container.querySelector(".balkenliste").classList.contains("breit")).toBe(true);
   });
 
+  it("bricht lange Namen mit umbruch um, statt sie abzuschneiden", () => {
+    const { container } = render(Balkenliste, { zeilen: [{ name: "Linie 3, GVB Verkehrs- und Betriebsgesellschaft Gera", wert: 1 }], umbruch: true });
+    expect(container.querySelector(".balkenliste").classList.contains("umbruch")).toBe(true);
+    const ohne = render(Balkenliste, { zeilen: [{ name: "x", wert: 1 }] }).container;
+    expect(ohne.querySelector(".balkenliste").classList.contains("umbruch")).toBe(false);
+  });
+
   it("ohne href und onwahl ist keine Zeile bedienbar", () => {
     render(Balkenliste, { zeilen: [{ name: "a", wert: 1 }] });
     expect(screen.queryAllByRole("button")).toHaveLength(0);
