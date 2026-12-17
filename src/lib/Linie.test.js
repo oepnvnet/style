@@ -57,4 +57,15 @@ describe("Linie", () => {
     zeiger(flaeche, "pointermove", 470, "touch");
     expect(scheibe.dataset.ziel).toBe("10");
   });
+
+  it("die Scheibe steht genau mittig im Ring ihres Halts", async () => {
+    const { scheibe, flaeche } = zeige("ueberblick");
+    // Neu messen, nachdem die Halte ihre Maße haben; der Ring von „Reise“ beginnt bei 300 und ist 20 breit
+    await fireEvent.focus(screen.getByRole("link", { name: "Reise" }));
+    await warte(1200);
+    expect(scheibe.style.transform).toBe("translateX(300px)");
+    zeiger(flaeche, "pointerleave", 0);
+    await warte(1200);
+    expect(scheibe.style.transform).toBe("translateX(0px)");
+  });
 });

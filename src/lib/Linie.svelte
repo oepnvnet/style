@@ -1,7 +1,9 @@
 <script>
+  import { untrack } from "svelte";
+
   /**
-   * Die Seiten als Halte einer Linie, für den Fuß jeder Seite. Jeder Halt ist ein Ring wie im Zeichen (Soll); die
-   * gelbe Scheibe (Ist) liegt wie im Zeichen links unten hinter dem Ring der aktuellen Seite.
+   * Die Seiten als Halte einer Linie, für den Fuß jeder Seite. Jeder Halt ist ein Ring wie im Zeichen; die gelbe
+   * Scheibe liegt genau mittig hinter dem Ring der aktuellen Seite und füllt ihn.
    * Mit der Maus fährt die Scheibe zu dem Halt, dem der Zeiger über die ganze Breite von `bereich` am nächsten ist,
    * also schon von der Mitte zwischen zwei Halten aus; sie federt dorthin und steht nie zwischen zwei Halten.
    * Verlässt der Zeiger den Bereich, kehrt sie zur aktuellen Seite zurück. Der Halt unter ihr ist hervorgehoben. Der Tastaturfokus führt sie genauso. Auf Touch und bei reduzierter Bewegung
@@ -13,8 +15,7 @@
    */
   let { halte = [], aktuell, name = "Seiten", bereich, ende, ...rest } = $props();
 
-  const RING = 20; // Durchmesser, Strich 5 und Versatz der Scheibe 6,4 wie im Zeichen (286 : 143 : 183)
-  const VERSATZ = 6.4;
+  const RING = 20; // Durchmesser von Ring und Scheibe, Strich 5 wie im Zeichen
   const K = 120, D = 2 * Math.sqrt(120) * 0.72; // Feder: leicht unterdämpft, setzt nach gut einer halben Sekunde
 
   let wurzel = $state();
@@ -32,7 +33,7 @@
 
   function zeichne() {
     if (scheibe) {
-      scheibe.style.transform = `translateX(${x - VERSATZ - RING / 2}px)`;
+      scheibe.style.transform = `translateX(${x - RING / 2}px)`;
     }
     // Hervorgehoben ist der Halt, über dem die Scheibe gerade steht
     let n = -1;
@@ -78,7 +79,8 @@
 
   $effect(() => {
     halte; hier; endeEl;
-    miss();
+    // Nur Halte, Seite und Ende lösen neu aus; miss liest unterwegs auch nah, das darf die Scheibe nicht heimschicken
+    untrack(miss);
     const beobachter = typeof ResizeObserver === "function" ? new ResizeObserver(() => miss()) : null;
     beobachter?.observe(leiste);
     if (endeEl) beobachter?.observe(endeEl);
@@ -161,7 +163,7 @@
   .ring::before { z-index: 1; background: var(--linie-grund, var(--grund)); }
   .ring::after { z-index: 3; box-shadow: inset 0 0 0 5px var(--tinte); }
 
-  .scheibe { position: absolute; z-index: 2; left: 0; top: calc(var(--oben) + 6.4px); width: 20px; height: 20px; border-radius: 50%;
+  .scheibe { position: absolute; z-index: 2; left: 0; top: var(--oben); width: 20px; height: 20px; border-radius: 50%;
     background: var(--gelb); pointer-events: none; will-change: transform; }
 
   .ende { flex: none; margin-left: -1px; }
