@@ -14,7 +14,8 @@
   import Balkenliste from "../../lib/Balkenliste.svelte";
   import Verlauf from "../../lib/Verlauf.svelte";
   import Kreuztabelle from "../../lib/Kreuztabelle.svelte";
-  import Zeitleiste from "../../lib/Zeitleiste.svelte";
+  import Planmarke from "../../lib/Planmarke.svelte";
+  import Tagestreifen from "../../lib/Tagestreifen.svelte";
 
   // 90 Tage einer Statusseite: die ersten 60 ohne Messung, zwei Störungen
   const REIHE = Array.from({ length: 90 }, (_, i) => {
@@ -71,16 +72,26 @@
   const STUNDEN = [6, 7, 8, 9, 16, 17, 18].map((h) => `${h} Uhr`);
   const KREUZ = STUNDEN.map((_, z) => WOCHENTAGE.map((_, s) => (s === 6 && z === 0 ? null : { wert: 95 - z * 1.3 - (s === 4 ? 6 : 0) - (z === 5 ? 8 : 0) + (s > 4 ? 4 : 0) })));
 
-  // Für die Zeitleiste: Abfahrten nach der Uhr, eine mit Umstieg und verpasstem Anschluss
-  const um = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
-  const FAHRTEN = [
-    { schluessel: "1", zeit: "06:51", name: "RB79", titel: "06:51", rechts: "13 von 13", stufe: "gut", teile: [{ ab: um("06:51"), an: um("07:24") }], meist: um("07:24"), spaet: um("07:28") },
-    { schluessel: "2", zeit: "07:05", name: "RB79", titel: "07:05", rechts: "13 von 13", stufe: "gut", teile: [{ ab: um("07:05"), an: um("07:25") }], meist: um("07:25"), spaet: um("07:27") },
-    { schluessel: "3", zeit: "07:27", name: "RB79 → S4", titel: "07:27", rechts: "11 von 13", stufe: "zaeh", hinweis: "Anschluss in Hildesheim an 2 von 13 Tagen verpasst",
-      teile: [{ ab: um("07:27"), an: um("07:45"), meist: um("07:47"), spaet: um("07:58") }, { ab: um("07:50"), an: um("08:05") }], meist: um("08:06"), spaet: um("08:31"), verpasst: [0] },
-    { schluessel: "4", zeit: "07:42", name: "RB79", titel: "07:42", rechts: "13 von 13", stufe: "gut", beste: true, teile: [{ ab: um("07:42"), an: um("08:02") }], meist: um("08:02"), spaet: um("08:04") },
+  // Für die Planmarke: vier Abfahrten auf derselben Strecke bis +50 min
+  const MARKEN = [
+    { name: "ICE 91", meist: 0, spaet: 2, stufe: "gut" },
+    { name: "RE5", meist: 4, spaet: 5, stufe: "gut" },
+    { name: "RE8", meist: 10, spaet: 31, stufe: "schlecht" },
+    { name: "RB24 → RE5", meist: 19, spaet: 49, nie: true, stufe: "schlecht" },
   ];
-  let fahrtOffen = $state("");
+  // Für den Tagestreifen: drei Werktage, dann dreizehn
+  const TAG_NAMEN = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const tagAus = (tag, mehr, verpasst = false) => {
+    const d = new Date(tag + "T12:00:00Z");
+    const an = 7 * 60 + 41 + Math.max(0, mehr);
+    const zeit = `${String(Math.floor(an / 60)).padStart(2, "0")}:${String(an % 60).padStart(2, "0")}`;
+    const zustand = verpasst ? "verpasst" : mehr <= 0 ? "gut" : mehr < 10 ? "zaeh" : "schlecht";
+    const kurz = TAG_NAMEN[d.getUTCDay()];
+    return { tag, kurz, name: `${kurz} ${d.getUTCDate()}.${d.getUTCMonth() + 1}.`, zeit, zustand, text: verpasst ? "verpasst" : mehr <= 0 ? "pünktlich" : `+${mehr} min`, href: "#tagestreifen" };
+  };
+  const DREI_TAGE = [tagAus("2026-12-14", 1), tagAus("2026-12-15", 0), tagAus("2026-12-16", 50, true)];
+  const DREIZEHN_TAGE = ["11-30", "12-01", "12-02", "12-03", "12-04", "12-07", "12-08", "12-09", "12-10", "12-11", "12-14", "12-15", "12-16"]
+    .map((t, i) => tagAus(`2026-${t}`, [0, 0, 3, 0, 12, 0, 1, 0, 0, 24, 2, 4, 0][i], i === 9));
 
   const TAG = [.14, .1, .08, .1, .16, .3, .5, .72, .62, .42, .36, .34, .4, .46, .44, .56, .78, 1, .84, .58, .42, .32, .24, .18];
   // Je voller die Stunde, desto weniger pünktlich
@@ -186,7 +197,12 @@
 <div class="zeile"><span class="was">Verlauf, Minuten je Stunde</span><div class="probe breit"><Verlauf werte={VIERUNDZWANZIG} art="wert" format={minuten} /></div></div>
 <div class="zeile" id="kreuztabelle"><span class="was">Kreuztabelle, Stunde × Wochentag</span><div class="probe breit"><Kreuztabelle zeilen={STUNDEN} spalten={WOCHENTAGE} werte={KREUZ} ecke="%" /></div></div>
 
-<div class="zeile" id="zeitleiste"><span class="was">Zeitleiste: Abfahrten nach der Uhr</span><div class="probe breit"><Zeitleiste zeilen={FAHRTEN} offen={fahrtOffen} onwahl={(z) => (fahrtOffen = fahrtOffen === z.schluessel ? "" : z.schluessel)} /></div></div>
+<div class="zeile" id="planmarke"><span class="was">Planmarke: wie spät gegen den Plan</span><div class="probe breit"><div class="marken">
+  <Planmarke achse />
+  {#each MARKEN as m}<Planmarke {...m} titel="{m.name}: meist {m.meist} Minuten später" />{/each}
+</div></div></div>
+<div class="zeile" id="tagestreifen"><span class="was">Tagestreifen: drei Tage</span><div class="probe breit"><Tagestreifen tage={DREI_TAGE} name="06:32 RE5 an jedem Tag" /></div></div>
+<div class="zeile"><span class="was">Tagestreifen: dreizehn Tage</span><div class="probe breit"><Tagestreifen tage={DREIZEHN_TAGE} name="06:32 RE5 an jedem Tag" /></div></div>
 
 <style>
   .zahl { max-width: 980px; }
@@ -196,6 +212,7 @@
   .tafelstunde { display: grid; gap: var(--a-2); padding: var(--a-3) 0; }
   .tafelstunde h4 { margin: 0; font-size: var(--t-klein); font-weight: 600; color: var(--tinte-2); }
   .karte { display: block; max-width: 480px; }
+  .marken { display: grid; gap: var(--a-3); max-width: 240px; }
   /* Nur zur Ansicht: Stunden ab 90 % grau, Farbe nur, wo es hakt */
   .nurzaeh :global(.saeule.gut) { --f: var(--linie-2); }
   @media (max-width: 640px) {
