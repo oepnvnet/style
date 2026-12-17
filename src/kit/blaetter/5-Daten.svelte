@@ -10,6 +10,9 @@
 
   // Beispieldaten wie in den Entwürfen: der Anteil je Ort ist aus dem Namen erfunden
   const wert = (name) => 79 + (([...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7) >>> 0) % 19);
+  // Einwohner in Tausend, gerundet: bei Gedränge wird der größere Ort beschriftet
+  const EINWOHNER = { Berlin: 3755, Hamburg: 1892, "München": 1512, "Köln": 1084, Frankfurt: 773, Stuttgart: 633, "Düsseldorf": 631, Leipzig: 616,
+    Dortmund: 595, Essen: 584, Bremen: 569, Dresden: 563, Hannover: 548, "Nürnberg": 526, Duisburg: 503, Mannheim: 315, Karlsruhe: 308, Kassel: 202, Erfurt: 214 };
   const ORTE = Object.entries({
     Hamburg: [9.99, 53.55, 3], Berlin: [13.4, 52.52, 3], "München": [11.58, 48.14, 3], "Köln": [6.96, 50.94, 3], Frankfurt: [8.68, 50.11, 3], Stuttgart: [9.18, 48.78, 3],
     "Düsseldorf": [6.78, 51.23, 2], Leipzig: [12.37, 51.34, 3], Dortmund: [7.47, 51.51, 2], Essen: [7.01, 51.46, 2], Bremen: [8.8, 53.08, 3], Dresden: [13.74, 51.05, 3],
@@ -24,7 +27,7 @@
     Bremerhaven: [8.58, 53.55, 1], Garmisch: [11.1, 47.49, 1], Kempten: [10.32, 47.73, 1], "Görlitz": [14.99, 51.15, 1], "Frankfurt (Oder)": [14.55, 52.34, 1],
     Neubrandenburg: [13.26, 53.56, 1], Wolfsburg: [10.79, 52.42, 1], Rosenheim: [12.13, 47.86, 1], Offenburg: [7.94, 48.47, 1], Kaiserslautern: [7.77, 49.44, 1],
     "Gießen": [8.67, 50.58, 1], "Lüneburg": [10.41, 53.25, 1],
-  }).map(([name, [lon, lat, gewicht]]) => ({ name, lon, lat, gewicht, anteil: wert(name) }));
+  }).map(([name, [lon, lat, gewicht]]) => ({ name, lon, lat, gewicht, anteil: wert(name), rang: EINWOHNER[name] }));
 
   // Ulm mit einem schlechten Tag: die Achse reicht dann bis 40 %
   const MIT_ULM = ORTE.map((o) => (o.name === "Ulm" ? { ...o, anteil: 41 } : o));
@@ -100,6 +103,7 @@
 
 <h3>Orte</h3>
 <div class="zeile"><span class="was">Karte</span><div class="probe karte"><Deutschlandkarte orte={ORTE} gewaehlt={ort} onwahl={(o) => (ort = o.name)} /></div></div>
+<div class="zeile"><span class="was">Auch mittlere Orte beschriftet, nach Einwohnern</span><div class="probe karte"><Deutschlandkarte orte={ORTE} beschriften={2} gewaehlt={ort} onwahl={(o) => (ort = o.name)} /></div></div>
 <div class="zeile"><span class="was">Punkte nach Anteil</span><div class="probe breit"><Punktverteilung orte={ORTE} onwahl={(o) => (ort = o.name)} /></div></div>
 <div class="zeile"><span class="was">Ein Ort weit unten</span><div class="probe breit"><Punktverteilung orte={MIT_ULM} onwahl={(o) => (ort = o.name)} /></div></div>
 <div class="zeile"><span class="was">Feste Achse 80 bis 95 %, Ulm am Rand</span><div class="probe breit"><Punktverteilung orte={MIT_ULM} von={80} bis={95} onwahl={(o) => (ort = o.name)} /></div></div>

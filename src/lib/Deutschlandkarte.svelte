@@ -4,12 +4,15 @@
 
   /**
    * Deutschland mit seinen Ländern, jeder Ort ein Punkt in der Farbe seiner Pünktlichkeit.
-   * orte: [{ name, lon, lat, anteil, gewicht }], gewicht 1, 2 oder 3 gibt die Größe; nur Orte mit 3 tragen ihren Namen.
+   * orte: [{ name, lon, lat, anteil, gewicht, rang }], gewicht 1, 2 oder 3 gibt die Größe.
+   * Orte mit einem gewicht ab beschriften (Vorgabe 3) tragen ihren Namen. rang (etwa die Einwohnerzahl) sagt,
+   * wer bei Gedränge zuerst beschriftet wird; ohne rang zählt das gewicht, dann die Reihenfolge in orte.
    * gewaehlt: Name des Orts mit Ring. onwahl(ort) meldet Klick, Enter und Leertaste.
-   * Beschriftungen stehen rechts vom Punkt. Liefe eine dort aus der Karte oder über einen anderen Punkt,
-   * weicht sie nach links, oben oder unten aus. beschriftungLinks: Namen, deren Beschriftung immer links steht.
+   * Beschriftungen stehen rechts vom Punkt. Liefe eine dort aus der Karte, über eine andere Beschriftung oder einen
+   * mittleren oder großen Punkt, weicht sie nach links, oben oder unten aus; geht nichts davon, entfällt sie.
+   * Der Ort behält dann seinen Namen im Titel. beschriftungLinks: Namen, deren Beschriftung immer links steht.
    */
-  let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], ...rest } = $props();
+  let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, ...rest } = $props();
 
   const RADIUS = { 1: 4.5, 2: 7, 3: 10 };
 
@@ -59,23 +62,31 @@
   const ueberlapp = ([a0, b0, a1, b1], [c0, d0, c1, d1]) => Math.max(0, Math.min(a1, c1) - Math.max(a0, c0)) * Math.max(0, Math.min(b1, d1) - Math.max(b0, d0));
 
   const beschriftungen = $derived.by(() => {
-    const belegt = punkte.map((q) => ({ q, feld: [q.x - q.r - 1, q.y - q.r - 1, q.x + q.r + 1, q.y + q.r + 1] }));
+    const innen = ([x0, y0, x1, y1]) => x0 >= 0 && y0 >= 0 && x1 <= FELD.breite && y1 <= FELD.hoehe;
+    // Punkte darf eine Beschriftung streifen, das kostet aber (große Punkte viermal so viel). Der Punkt eines Orts,
+    // der schon beschriftet ist, bleibt frei, ebenso jede andere Beschriftung.
+    const punktfeld = (q) => [q.x - q.r - 1, q.y - q.r - 1, q.x + q.r + 1, q.y + q.r + 1];
+    const alle = punkte.map((q) => ({ q, feld: punktfeld(q), last: (q.ort.gewicht ?? 1) >= 2 ? 4 : 1 }));
     const fertig = [];
-    // In der Reihenfolge von orte, damit die Wahl eines Orts keine Beschriftung verschiebt
-    const gross = punkte.filter((p) => p.ort.gewicht === 3).sort((a, b) => orte.indexOf(a.ort) - orte.indexOf(b.ort));
-    for (const p of gross) {
-      const moeglich = lagen(p, breite(`${p.ort.name} ${p.wert}`)).filter((l) => !beschriftungLinks.includes(p.ort.name) || l.seite === "links");
-      const kosten = (l) => {
-        const [x0, y0, x1, y1] = l.feld;
-        const raus = x0 < 0 || y0 < 0 || x1 > FELD.breite || y1 > FELD.hoehe ? 1e6 : 0;
-        return raus + belegt.reduce((s, b) => s + (b.q === p ? 0 : ueberlapp(l.feld, b.feld)), 0) + l.vorzug;
-      };
+    // Wichtige Orte zuerst: rang, dann gewicht, dann die Reihenfolge in orte. Die Wahl eines Orts ändert daran nichts.
+    const wert = (p) => [p.ort.rang ?? -Infinity, p.ort.gewicht ?? 1, -orte.indexOf(p.ort)];
+    const vor = (a, b) => { const [x, y] = [wert(a), wert(b)]; return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
+    const kandidaten = punkte.filter((p) => (p.ort.gewicht ?? 1) >= beschriften).sort(vor);
+    for (const p of kandidaten) {
+      const moeglich = lagen(p, breite(`${p.ort.name} ${p.wert}`))
+        .filter((l) => !beschriftungLinks.includes(p.ort.name) || l.seite === "links")
+        .filter((l) => innen(l.feld))
+        .filter((l) => !fertig.some((f) => ueberlapp(mitLuft(l.feld), f.feld) > 0 || ueberlapp(l.feld, punktfeld(f)) > 0));
+      if (!moeglich.length) continue;
+      const kosten = (l) => alle.reduce((s, b) => s + (b.q === p ? 0 : b.last * ueberlapp(l.feld, b.feld)), 0) + l.vorzug;
       const beste = moeglich.reduce((a, b) => (kosten(b) < kosten(a) ? b : a));
-      belegt.push({ q: null, feld: beste.feld });
       fertig.push({ ...p, ...beste });
     }
-    return fertig;
+    // Gezeichnet wird in der Reihenfolge von orte, damit die Liste der Beschriftungen ruhig bleibt
+    return fertig.sort((a, b) => orte.indexOf(a.ort) - orte.indexOf(b.ort));
   });
+  // Zwischen zwei Beschriftungen bleibt etwas Luft
+  const mitLuft = ([x0, y0, x1, y1]) => [x0 - 2 * k, y0 - 2 * k, x1 + 2 * k, y1 + 2 * k];
 
   function taste(e, ort) {
     if (e.key !== "Enter" && e.key !== " ") return;

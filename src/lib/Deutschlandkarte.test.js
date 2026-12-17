@@ -92,4 +92,66 @@ describe("Deutschlandkarte", () => {
     expect(ort("Kassel").querySelector(".ring")).not.toBeNull();
     expect(ort("Kassel").getAttribute("aria-current")).toBe("true");
   });
+
+  describe("im Gedränge an der Ruhr", () => {
+    // Einwohner in Tausend als rang
+    const RUHR = [
+      { name: "Gelsenkirchen", lon: 7.1, lat: 51.51, anteil: 84, gewicht: 3, rang: 260 },
+      { name: "Bochum", lon: 7.22, lat: 51.48, anteil: 86, gewicht: 3, rang: 365 },
+      { name: "Wuppertal", lon: 7.15, lat: 51.26, anteil: 83, gewicht: 3, rang: 355 },
+      { name: "Duisburg", lon: 6.76, lat: 51.43, anteil: 81, gewicht: 3, rang: 500 },
+      { name: "Essen", lon: 7.01, lat: 51.46, anteil: 82, gewicht: 3, rang: 580 },
+      { name: "Dortmund", lon: 7.47, lat: 51.51, anteil: 88, gewicht: 3, rang: 590 },
+      { name: "Düsseldorf", lon: 6.78, lat: 51.23, anteil: 85, gewicht: 3, rang: 620 },
+      { name: "Köln", lon: 6.96, lat: 50.94, anteil: 80, gewicht: 3, rang: 1080 },
+    ];
+    // Das Feld einer Beschriftung, geschätzt wie im Baustein: 19 Einheiten Schrift, 0,62 je Zeichen
+    const feld = (t) => {
+      const w = t.textContent.length * 19 * 0.62, x = +t.getAttribute("x"), y = +t.getAttribute("y");
+      const x0 = { start: x, end: x - w, middle: x - w / 2 }[t.getAttribute("text-anchor")];
+      return [x0, y - 14, x0 + w, y + 4];
+    };
+    const schnitt = (a, b) => Math.min(a[2], b[2]) > Math.max(a[0], b[0]) && Math.min(a[3], b[3]) > Math.max(a[1], b[1]);
+    const namen = (container) => [...container.querySelectorAll("text.name")];
+
+    it("lässt keine Beschriftung über eine andere laufen und keine aus der Karte", () => {
+      const { container } = render(Deutschlandkarte, { orte: RUHR });
+      const felder = namen(container).map(feld);
+      expect(felder.length).toBeGreaterThan(1);
+      expect(felder.length).toBeLessThan(RUHR.length);
+      for (const [i, a] of felder.entries()) {
+        expect(a[0]).toBeGreaterThanOrEqual(0);
+        expect(a[1]).toBeGreaterThanOrEqual(0);
+        expect(a[2]).toBeLessThanOrEqual(700);
+        expect(a[3]).toBeLessThanOrEqual(790);
+        for (const b of felder.slice(i + 1)) expect(schnitt(a, b)).toBe(false);
+      }
+    });
+
+    it("beschriftet die größten Orte zuerst, gleich in welcher Reihenfolge sie kommen", () => {
+      const vorwaerts = namen(render(Deutschlandkarte, { orte: RUHR }).container).map((t) => t.textContent.split(" ")[0]);
+      const rueckwaerts = namen(render(Deutschlandkarte, { orte: [...RUHR].reverse() }).container).map((t) => t.textContent.split(" ")[0]);
+      expect([...vorwaerts].sort()).toEqual(["Dortmund", "Düsseldorf", "Essen", "Köln"]);
+      expect([...rueckwaerts].sort()).toEqual([...vorwaerts].sort());
+    });
+
+    it("folgt dem rang, nicht der Lage", () => {
+      const umgekehrt = RUHR.map((o) => ({ ...o, rang: 2000 - o.rang }));
+      const namenUm = namen(render(Deutschlandkarte, { orte: umgekehrt }).container).map((t) => t.textContent.split(" ")[0]);
+      expect(namenUm).toContain("Gelsenkirchen");
+      expect(namenUm).not.toContain("Essen");
+    });
+
+    it("setzt die Beschriftungen bei jedem Zeichnen gleich", () => {
+      const lage = () => namen(render(Deutschlandkarte, { orte: RUHR, gewaehlt: "Bochum" }).container).map((t) => [t.textContent, t.getAttribute("x"), t.getAttribute("y"), t.getAttribute("text-anchor")]);
+      expect(lage()).toEqual(lage());
+      const ohneWahl = namen(render(Deutschlandkarte, { orte: RUHR }).container).map((t) => [t.textContent, t.getAttribute("x"), t.getAttribute("y"), t.getAttribute("text-anchor")]);
+      expect(lage()).toEqual(ohneWahl);
+    });
+
+    it("beschriftet auf Wunsch auch mittlere Orte", () => {
+      const { container } = render(Deutschlandkarte, { orte: ORTE, beschriften: 2 });
+      expect(namen(container).map((t) => t.textContent.split(" ")[0])).toContain("Kassel");
+    });
+  });
 });
