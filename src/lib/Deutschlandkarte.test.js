@@ -27,17 +27,23 @@ describe("Deutschlandkarte", () => {
     expect(container.querySelectorAll("circle.punkt")).toHaveLength(5);
   });
 
-  it("setzt jeden Punkt an seine Lage, groß nach Gewicht, farbig nach Anteil", () => {
+  it("setzt jeden Punkt an seine Lage, alle gleich groß, farbig nach Anteil", () => {
     const { ort } = karte();
     const koeln = ort("Köln").querySelector(".punkt");
     const [x, y] = lage(6.96, 50.94);
     expect(+koeln.getAttribute("cx")).toBeCloseTo(x);
     expect(+koeln.getAttribute("cy")).toBeCloseTo(y);
-    expect(koeln.getAttribute("r")).toBe("10");
     expect(koeln.classList.contains("schlecht")).toBe(true);
-    expect(ort("Kassel").querySelector(".punkt").getAttribute("r")).toBe("7");
-    expect(ort("Bonn").querySelector(".punkt").getAttribute("r")).toBe("4.5");
+    // Die Größe trägt keine Bedeutung, die das Bild nicht sagt: Köln (gewicht 3) wie Bonn (gewicht 1)
+    expect(new Set(["Köln", "Kassel", "Bonn"].map((n) => ort(n).querySelector(".punkt").getAttribute("r"))).size).toBe(1);
     expect(ort("Bonn").querySelector(".punkt").classList.contains("gut")).toBe(true);
+  });
+
+  it("sagt unter der Karte, was die drei Farben heißen, an denselben Grenzen wie die Punkte", () => {
+    const { container } = karte();
+    const farben = container.querySelector(".farben");
+    expect(farben.textContent.replace(/[ \n\t]+/g, " ").trim()).toBe(`pünktlich: ab ${p(90)} 82 bis ${p(89)} unter ${p(82)}`);
+    expect([...farben.querySelectorAll("i")].map((i) => i.classList[0])).toEqual(["gut", "zaeh", "schlecht"]);
   });
 
   it("nennt jeden Ort mit seinem Anteil", () => {

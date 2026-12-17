@@ -3,8 +3,9 @@
   import { stufe, prozent } from "./stufe.js";
 
   /**
-   * Deutschland mit seinen Ländern, jeder Ort ein Punkt in der Farbe seiner Pünktlichkeit.
-   * orte: [{ name, lon, lat, anteil, gewicht, rang }], gewicht 1, 2 oder 3 gibt die Größe.
+   * Deutschland mit seinen Ländern, jeder Ort ein gleich großer Punkt in der Farbe seiner Pünktlichkeit.
+   * Unter der Karte steht, was die drei Farben heißen.
+   * orte: [{ name, lon, lat, anteil, gewicht, rang }], gewicht 1, 2 oder 3.
    * Orte mit einem gewicht ab beschriften (Vorgabe 3) tragen ihren Namen. rang (etwa die Einwohnerzahl) sagt,
    * wer bei Gedränge zuerst beschriftet wird; ohne rang zählt das gewicht, dann die Reihenfolge in orte.
    * gewaehlt: Name des Orts mit Ring. onwahl(ort) meldet Klick, Enter und Leertaste.
@@ -14,7 +15,8 @@
    */
   let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, ...rest } = $props();
 
-  const RADIUS = { 1: 4.5, 2: 7, 3: 10 };
+  // Alle Punkte gleich groß: die Größe sagt nichts, die großen Orte erkennt man an ihren Namen
+  const RADIUS = 6;
 
   // Beschriftungen sind auf dem Bildschirm immer 13 Pixel groß, die Karte selbst wächst mit ihrem Platz.
   // Ohne Messung (beim ersten Zeichnen, in Tests) gilt die Größe bei 480 Pixeln Breite.
@@ -38,10 +40,10 @@
       .map((o) => {
         const [x, y] = lage(o.lon, o.lat);
         const wert = prozent(o.anteil);
-        return { ort: o, x, y, r: RADIUS[o.gewicht] ?? RADIUS[1], wert, stufe: stufe(o.anteil), titel: `${o.name}: ${wert} pünktlich` };
+        return { ort: o, x, y, r: RADIUS, wert, stufe: stufe(o.anteil), titel: `${o.name}: ${wert} pünktlich` };
       })
-      // Große Punkte liegen oben, der gewählte ganz oben
-      .sort((a, b) => (a.ort.name === gewaehlt) - (b.ort.name === gewaehlt) || a.ort.gewicht - b.ort.gewicht),
+      // Der gewählte liegt oben
+      .sort((a, b) => (a.ort.name === gewaehlt) - (b.ort.name === gewaehlt)),
   );
 
   // Mögliche Lagen einer Beschriftung: Grundlinie, Ausrichtung, das Feld, das die Schrift belegt, und wie ungern sie gewählt wird.
@@ -102,7 +104,8 @@
   }
 </script>
 
-<svg bind:this={svg} class="karte" viewBox="0 0 {FELD.breite} {FELD.hoehe}" width="100%" role="group" aria-label="Deutschland, jeder Ort in der Farbe seiner Pünktlichkeit" {...rest}>
+<div class="deutschlandkarte" {...rest}>
+<svg bind:this={svg} class="karte" viewBox="0 0 {FELD.breite} {FELD.hoehe}" width="100%" role="group" aria-label="Deutschland, jeder Ort in der Farbe seiner Pünktlichkeit">
   {#each LAENDER as land}<path class="land" d={land.d} />{/each}
 
   {#each punkte as p (p.ort.name)}
@@ -119,17 +122,20 @@
     <text class="name" x={p.x} y={p.y} text-anchor={p.anker} style:font-size="{schrift}px" style:stroke-width={3 * k} aria-hidden="true">{p.ort.name} <tspan>{p.wert}</tspan></text>
   {/each}
 </svg>
+<p class="farben">pünktlich: <span><i class="gut"></i>ab {prozent(90)}</span> <span><i class="zaeh"></i>82 bis {prozent(89)}</span> <span><i class="schlecht"></i>unter {prozent(82)}</span></p>
+</div>
 
 <style>
+  .deutschlandkarte { width: 100%; }
   .karte { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
   .land { fill: var(--flaeche); stroke: var(--grund); stroke-width: 3.5; stroke-linejoin: round; }
 
   .ort { cursor: pointer; outline: none; }
   .treffer { fill: transparent; }
   .punkt { stroke: var(--grund); stroke-width: 1.5; }
-  .punkt.gut { fill: var(--f-gut); }
-  .punkt.zaeh { fill: var(--f-zaeh); }
-  .punkt.schlecht { fill: var(--f-schlecht); }
+  .gut { fill: var(--f-gut); background: var(--f-gut); }
+  .zaeh { fill: var(--f-zaeh); background: var(--f-zaeh); }
+  .schlecht { fill: var(--f-schlecht); background: var(--f-schlecht); }
   .ring { fill: none; stroke: var(--tinte); stroke-width: 2.5; }
   .fokus { fill: none; stroke: var(--fokus); stroke-width: 3; display: none; }
   .ort:focus-visible .fokus { display: inline; }
@@ -137,4 +143,10 @@
   /* Ein Rand in der Farbe des Landes hält die Schrift lesbar, wo sie Grenzen oder einen kleinen Punkt streift */
   .name { font-weight: 600; fill: var(--tinte); stroke: var(--flaeche); stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
   .name tspan { font-weight: 400; fill: var(--tinte-2); }
+
+  /* Was die Farben heißen, in einer Zeile unter der Karte; auf schmalen Schirmen bricht sie zwischen den Stufen um */
+  .farben { display: flex; flex-wrap: wrap; gap: var(--a-1) var(--a-4); margin: var(--a-2) 0 0; font-size: var(--t-klein); line-height: 16px;
+    color: var(--tinte-2); font-variant-numeric: tabular-nums; }
+  .farben span { display: inline-flex; align-items: center; gap: var(--a-2); white-space: nowrap; }
+  .farben i { display: block; width: 8px; height: 8px; border-radius: 50%; }
 </style>
