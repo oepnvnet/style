@@ -3,7 +3,8 @@
 
   /**
    * Zwei Dimensionen gekreuzt: je Zeile und Spalte eine Zelle mit ihrem Wert, etwa Stunde × Wochentag.
-   * zeilen, spalten: [{ name, href }] (href: der Name führt dorthin). werte[z][s]: { wert, text, href } oder null.
+   * zeilen, spalten: [{ name, href }] (href: der Name führt dorthin). werte[z][s]: { wert, text, href, blass } oder null.
+   * blass: wenige Daten, die Zelle steht blass da.
    * art: "anteil" (Prozent; die Zelle in der Farbe ihrer Stufe) oder "wert" (Minuten, Anzahlen; je größer, desto dunkler).
    * format(wert): der Text einer Zelle ohne text; Vorgabe ganze Prozent ohne Zeichen oder eine Nachkommastelle.
    * ecke: was oben links steht, etwa die Einheit („%“, „min“).
@@ -36,7 +37,7 @@
           <th scope="row">{#if z.href}<a href={z.href}>{z.name}</a>{:else}{z.name}{/if}</th>
           {#each spalten as _, j}
             {@const c = werte[i]?.[j]}
-            <td class={klasse(c)}>
+            <td class={klasse(c)} class:blass={c?.blass}>
               {#if !da(c)}<span aria-label="keine Daten">–</span>
               {:else if c.href}<a href={c.href}>{c.text ?? fmt(c.wert)}</a>
               {:else}{c.text ?? fmt(c.wert)}{/if}
@@ -60,6 +61,7 @@
   td { min-width: 36px; height: 32px; padding: 0 var(--a-1); text-align: center; border-radius: var(--r-saeule); color: var(--tinte); background: var(--z, transparent); }
   td a { display: block; line-height: 32px; margin: 0 calc(-1 * var(--a-1)); }
   td.leer { color: var(--tinte-3); }
+  td.blass { opacity: .45; }
 
   td.gut { --z: color-mix(in srgb, var(--f-gut) 26%, transparent); }
   td.zaeh { --z: color-mix(in srgb, var(--f-zaeh) 34%, transparent); }

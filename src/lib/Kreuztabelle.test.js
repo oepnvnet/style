@@ -28,6 +28,11 @@ describe("Kreuztabelle", () => {
     expect(texte(container)[0]).toEqual(["a", "0,5", "4", "6,2", "8"]);
   });
 
+  it("zeigt Zellen mit wenig Daten blass", () => {
+    const { container } = render(Kreuztabelle, { zeilen: ["a"], spalten: ["1", "2"], werte: [[{ wert: 90, blass: true }, { wert: 91 }]] });
+    expect([...container.querySelectorAll("td")].map((td) => td.classList.contains("blass"))).toEqual([true, false]);
+  });
+
   it("macht Namen und Zellen mit href zu Verweisen", () => {
     render(Kreuztabelle, {
       zeilen: [{ name: "RE 1", href: "/linie/RE%201" }], spalten: [{ name: "Mo" }],
