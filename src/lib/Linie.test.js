@@ -31,17 +31,17 @@ describe("Linie", () => {
     expect(screen.getByRole("link", { name: "Reise" }).hasAttribute("aria-current")).toBe(false);
   });
 
-  it("folgt dem Zeiger über die ganze Breite, steht in Ruhe am nächsten Halt und kehrt beim Verlassen zurück", async () => {
+  it("fährt zum Halt, dem der Zeiger am nächsten ist, steht nie dazwischen und kehrt beim Verlassen zurück", () => {
     const { scheibe, flaeche } = zeige("ueberblick");
     zeiger(flaeche, "pointerenter", 0);
+    zeiger(flaeche, "pointermove", 150);
+    expect(scheibe.dataset.ziel).toBe("10"); // noch näher am ersten Halt
+    zeiger(flaeche, "pointermove", 170);
+    expect(scheibe.dataset.ziel).toBe("310"); // ab der Mitte zwischen zwei Halten
     zeiger(flaeche, "pointermove", 470);
-    expect(scheibe.dataset.ziel).toBe("470");
+    expect(scheibe.dataset.ziel).toBe("610");
     zeiger(flaeche, "pointermove", 2000);
-    expect(scheibe.dataset.ziel).toBe("610"); // nie über den letzten Halt hinaus
-    zeiger(flaeche, "pointermove", 440);
-    expect(scheibe.dataset.ziel).toBe("440");
-    await warte(420);
-    expect(scheibe.dataset.ziel).toBe("310");
+    expect(scheibe.dataset.ziel).toBe("610");
 
     zeiger(flaeche, "pointerleave", 440);
     expect(scheibe.dataset.ziel).toBe("10");

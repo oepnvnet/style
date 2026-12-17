@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import Zaehler from "./Zaehler.svelte";
-import { drehung, naechster, rolle, verwischung } from "./zaehler.js";
+import { naechster, ziffern } from "./zaehler.js";
 
 afterEach(cleanup);
 
@@ -12,9 +12,10 @@ const gezeigt = (wurzel) => Number([...wurzel.querySelectorAll(".band")]
 const faecher = (wurzel) => [...wurzel.querySelectorAll(".fach")];
 
 describe("zaehler.js", () => {
-  it("dreht wie ein Zählwerk: höhere Stellen nur, wenn alle darunter auf 9 stehen", () => {
-    expect(drehung(1299.5, 4)).toEqual([1, 2.5, 9.5, 9.5]);
-    expect(drehung(1234.25, 4)).toEqual([1, 2, 3, 4.25]);
+  it("zeigt nur ganze Ziffern, auch mitten zwischen zwei Zahlen", () => {
+    expect(ziffern(1299.5, 4)).toEqual([1, 2, 9, 9]);
+    expect(ziffern(1234.99, 4)).toEqual([1, 2, 3, 4]);
+    expect(ziffern(7, 3)).toEqual([0, 0, 7]);
   });
 
   it("geht nie zurück und holt ein Ziel weit voraus weich auf", () => {
@@ -64,23 +65,3 @@ describe("Zaehler", () => {
     expect(container.querySelector(".ziffern").getAttribute("aria-hidden")).toBe("true");
   });
 });
-
-describe("rollende Ziffer", () => {
-  it("rollt vorwärts über die 0 und kommt an, ohne je zurückzugehen", () => {
-    let lage = 9, schritte = 0;
-    const gesehen = [];
-    while (lage !== 0 && schritte++ < 200) { lage = rolle(lage, 0, 1 / 60, 0.12).lage; gesehen.push(lage); }
-    expect(lage).toBe(0);
-    // erst über 9,x, dann 0: kein Wert zwischen 1 und 8 dazwischen
-    expect(gesehen.every((x) => x >= 9 || x === 0)).toBe(true);
-    expect(schritte).toBeLessThan(80); // gut eine Sekunde bei 60 Bildern
-  });
-
-  it("verwischt, solange sie rollt, und steht scharf, wenn sie angekommen ist", () => {
-    const { tempo } = rolle(3, 4, 1 / 60, 0.12);
-    expect(verwischung(tempo, 10)).toBeGreaterThan(5);
-    expect(verwischung(rolle(4, 4, 1 / 60, 0.12).tempo, 10)).toBe(0);
-    expect(verwischung(700, 10)).toBe(10);
-  });
-});
-

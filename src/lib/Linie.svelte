@@ -2,9 +2,9 @@
   /**
    * Die Seiten als Halte einer Linie, für den Fuß jeder Seite. Jeder Halt ist ein Ring wie im Zeichen (Soll); die
    * gelbe Scheibe (Ist) liegt wie im Zeichen links unten hinter dem Ring der aktuellen Seite.
-   * Mit der Maus folgt die Scheibe dem Zeiger über die ganze Breite von `bereich`, federnd verzögert, und bleibt am
-   * nächsten Halt stehen, sobald der Zeiger ruht; verlässt er den Bereich, kehrt sie zur aktuellen Seite zurück. Der
-   * Halt unter ihr ist hervorgehoben. Der Tastaturfokus führt sie genauso. Auf Touch und bei reduzierter Bewegung
+   * Mit der Maus fährt die Scheibe zu dem Halt, dem der Zeiger über die ganze Breite von `bereich` am nächsten ist,
+   * also schon von der Mitte zwischen zwei Halten aus; sie federt dorthin und steht nie zwischen zwei Halten.
+   * Verlässt der Zeiger den Bereich, kehrt sie zur aktuellen Seite zurück. Der Halt unter ihr ist hervorgehoben. Der Tastaturfokus führt sie genauso. Auf Touch und bei reduzierter Bewegung
    * folgt sie nicht, bei reduzierter Bewegung springt sie zu Fokus oder Zeiger auf einem Halt.
    * halte: [{ wert, name, href }]. aktuell: wert der aktuellen Seite. name: Name der Leiste für Vorleser.
    * bereich: Element, über dem die Scheibe dem Zeiger folgt (Vorgabe: das umgebende footer, sonst die Linie selbst).
@@ -85,31 +85,25 @@
     return () => beobachter?.disconnect();
   });
 
-  // Der Zeiger über dem Bereich: die Scheibe folgt, nach 350 ms Ruhe steht sie am nächsten Halt
+  // Der Zeiger über dem Bereich: die Scheibe fährt zum nächsten Halt
   $effect(() => {
     const flaeche = bereich ?? wurzel.closest("footer") ?? wurzel;
-    let ruhe = 0;
     // Beim Hereinkommen frisch messen: Schrift oder Breite können sich seit dem letzten Mal geändert haben
     const herein = (e) => { if (e.pointerType !== "touch") missHalte(); };
     const bewegt = (e) => {
       if (e.pointerType === "touch" || ruhig()) return;
       const p = e.clientX - leiste.getBoundingClientRect().left;
-      const z = Math.min(mitten[mitten.length - 1] ?? 0, Math.max(mitten[0] ?? 0, p));
-      clearTimeout(ruhe);
-      ruhe = setTimeout(() => zuHalt(naechster(z)), 350);
       if (document.activeElement && leiste.contains(document.activeElement)) return; // der Fokus führt
-      fahre(z);
+      zuHalt(naechster(p));
     };
     const weg = (e) => {
       if (e.pointerType === "touch") return;
-      clearTimeout(ruhe);
       if (!leiste.contains(document.activeElement)) zuHalt(hier);
     };
     flaeche.addEventListener("pointerenter", herein);
     flaeche.addEventListener("pointermove", bewegt);
     flaeche.addEventListener("pointerleave", weg);
     return () => {
-      clearTimeout(ruhe);
       cancelAnimationFrame?.(bild);
       bild = 0;
       flaeche.removeEventListener("pointerenter", herein);

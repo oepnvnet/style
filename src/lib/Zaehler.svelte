@@ -1,23 +1,19 @@
 <script>
-  import { drehung, lesbar, naechster, rolle, stand, stellenVon, verwischung } from "./zaehler.js";
+  import { lesbar, naechster, stand, stellenVon, ziffern } from "./zaehler.js";
 
   /**
    * Der laufende Zähler, etwa der Datenpunkte. Jede Ziffer steht in einem festen Fach so breit wie die breiteste
-   * Ziffer und dreht nach oben wie ein Zählwerk; zwischen zwei Messungen läuft er stetig mit der Rate weiter und
-   * geht nie zurück. Breiter wird er nur, wenn eine Stelle dazukommt.
+   * Ziffer; zwischen zwei Messungen zählt er mit der Rate weiter und geht nie zurück. Breiter wird er nur, wenn eine Stelle dazukommt.
    * wert: der gemessene Stand. rate: was je Sekunde dazukommt. zeit: wann gemessen wurde (ms, Vorgabe: als wert kam).
    * groesse: "text" (im Satz, Größe und Schnitt vom Text drumherum) oder "gross" (die Aussage einer Seite).
    * Vorleser hören die Zahl, höchstens alle 10 Sekunden neu. Bei reduzierter Bewegung springt die Zahl jede Sekunde.
-   * Das Drehen läuft nur, solange der Zähler zu sehen und der Reiter vorn ist. Jede Ziffer, die wechselt, rollt
-   * weich weiter und ist dabei senkrecht unscharf, je schneller, desto mehr; oben und unten blendet das Fach weich aus.
+   * Das Zählen läuft nur, solange der Zähler zu sehen und der Reiter vorn ist. Zu lesen ist immer eine ganze Zahl:
+   * jede Stelle springt im Takt von Ziffer zu Ziffer, ohne Unschärfe und ohne halbe Ziffern.
    */
   let { wert = 0, rate = 0, zeit, groesse = "text", ...rest } = $props();
 
-  const uid = $props.id();
-  // Ab so vielen Ziffern je Sekunde folgt eine Stelle dem Wert direkt (sie dreht ohnehin unscharf durch)
-  const DIREKT = 12;
-  // So schnell holt eine rollende Ziffer ihr Ziel ein (Zeitkonstante in Sekunden)
-  const ROLLEN = 0.12;
+  // Die gezeigte Zahl wechselt höchstens so oft (ms): schneller wäre nur Flimmern
+  const TAKT = 90;
 
   let wurzel = $state();
   let stellen = $state(stellenVon(wert));
@@ -29,35 +25,26 @@
   let gezeigt = wert;
   let basis = { wert, rate, seit: Date.now() };
   let baender = [];
-  let unschaerfe = []; // feGaussianBlur je Fach
-  let lage = []; // wie weit jedes Band gerade gedreht ist, 0 bis unter 10
+  let lage = []; // die Ziffer, auf der jedes Band steht
+  let getaktet = Math.floor(wert), taktZeit = 0; // die ganze Zahl, die gerade zu lesen ist
   let ruhig = false;
 
   const ziel = () => stand(basis.wert, basis.rate, basis.seit, Date.now());
 
-  /**
-   * Stellt die Bänder auf den Wert v. dt: Sekunden seit dem letzten Bild (0: sofort, ohne Rollen). Schnelle Stellen
-   * folgen direkt; langsame rollen vorwärts zu ihrer Ziffer. Die Unschärfe folgt der Geschwindigkeit jedes Bands.
-   */
-  function zeichne(v, ganz, dt = 0) {
-    const n = stellenVon(v);
+  /** Stellt die Bänder auf den Wert v. sofort: ohne auf den Takt zu warten (erste Anzeige, neue Messung). */
+  function zeichne(v, sofort = false) {
+    const jetzt = Date.now();
+    if (!sofort && jetzt - taktZeit < TAKT) return;
+    getaktet = Math.floor(Math.max(0, v));
+    taktZeit = jetzt;
+    const n = stellenVon(getaktet);
     if (n !== stellen) { stellen = n; lage = []; return; } // das Bild danach findet die neuen Fächer
-    const d = drehung(ganz ? Math.floor(v) : v, n);
-    const grenze = 0.11 * (zeile || 20); // stärkste Unschärfe in Pixeln, ein Neuntel der Zeile
-    for (let i = 0; i < n; i++) {
+    ziffern(getaktet, n).forEach((z, i) => {
       const b = baender[i];
-      if (!b) continue;
-      const proSekunde = basis.rate / 10 ** (n - 1 - i);
-      const alt = lage[i] ?? d[i];
-      let neu = d[i], tempo = proSekunde;
-      if (!ruhig && dt > 0 && proSekunde < DIREKT) {
-        ({ lage: neu, tempo } = rolle(alt, d[i], dt, ROLLEN));
-      } else if (ruhig || dt === 0) tempo = 0;
-      lage[i] = neu;
-      b.style.transform = `translateY(${(-neu * 100) / 11}%)`;
-      const sigma = ruhig ? 0 : verwischung(tempo, grenze);
-      unschaerfe[i]?.setAttribute("stdDeviation", `0 ${sigma.toFixed(2)}`);
-    }
+      if (!b || lage[i] === z) return;
+      lage[i] = z;
+      b.style.transform = `translateY(${(-z * 100) / 11}%)`;
+    });
   }
 
   $effect.pre(() => {
@@ -68,8 +55,8 @@
   $effect(() => {
     stellen;
     baender = [...wurzel.querySelectorAll(".band")];
-    unschaerfe = [...wurzel.querySelectorAll("feGaussianBlur")];
-    zeichne(gezeigt, false);
+    lage = [];
+    zeichne(gezeigt, true);
   });
 
   // Breite eines Fachs: die breiteste Ziffer der Schrift, gemessen, sobald die Schrift da ist
@@ -98,7 +85,7 @@
       const dt = letzte ? (t - letzte) / 1000 : 0;
       letzte = t;
       gezeigt = naechster(gezeigt, ziel(), basis.rate, Math.min(dt, 1));
-      zeichne(gezeigt, false, Math.min(dt, 0.1));
+      zeichne(gezeigt);
       bild = requestAnimationFrame(schritt);
     };
     const halte = () => { cancelAnimationFrame(bild); clearInterval(takt); bild = 0; takt = 0; letzte = 0; };
@@ -117,7 +104,7 @@
     beobachter?.observe(wurzel);
     document.addEventListener("visibilitychange", lauf);
     // Eine neue Messung zeigt sich sofort, auch wenn kein Bild läuft (die Zahl geht dabei nie zurück)
-    const neu = () => { gezeigt = Math.max(gezeigt, ziel() - basis.rate * 2); zeichne(gezeigt, ruhig); };
+    const neu = () => { gezeigt = Math.max(gezeigt, ziel() - basis.rate * 2); zeichne(gezeigt, true); };
     neuMessung = neu;
     lauf();
     const sage = setInterval(() => (ansage = lesbar(gezeigt)), 10000);
@@ -138,10 +125,8 @@
   <span class="vorleser" aria-live="polite">{ansage}</span>
   <span class="ziffern" class:gerastert={zeile > 0} aria-hidden="true" style:--fach="{breite}em" style:--zeile="{zeile}px">
     <!-- Ohne Leerraum zwischen den Fächern: jeder Umbruch hier stünde als Leerzeichen zwischen den Ziffern -->
-    {#each faecher as f (f.i)}{#if f.punkt}<span class="punkt">.</span>{/if}<span class="fach"><span class="mass">0</span><span class="band" style:filter="url(#{uid}-u{f.i})">{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0] as z}<span>{z}</span>{/each}</span></span>{/each}
+    {#each faecher as f (f.i)}{#if f.punkt}<span class="punkt">.</span>{/if}<span class="fach"><span class="mass">0</span><span class="band">{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0] as z}<span>{z}</span>{/each}</span></span>{/each}
   </span>
-  <!-- Senkrechte Unschärfe je Fach: CSS kennt nur eine runde, ein SVG-Filter kann nur nach oben und unten verwischen -->
-  <svg class="filter" aria-hidden="true">{#each faecher as f (f.i)}<filter id="{uid}-u{f.i}" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="0 0" /></filter>{/each}</svg>
   <span class="lineal" aria-hidden="true">{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as z}<span>{z}</span>{/each}</span>
 </span>
 
@@ -155,14 +140,9 @@
   .lineal span { display: inline-block; letter-spacing: 0; }
 
   /* Ein Fach: eine unsichtbare 0 gibt Höhe und Grundlinie, das Band mit 0 bis 9 und wieder 0 liegt darüber.
-     Eine Maske verbirgt, was darüber und darunter liegt, ohne die Grundlinie zu verschieben (overflow täte das):
-     Sie ist voll, wo die Ziffern stehen, und läuft in Ober- und Unterlänge weich aus. */
+     clip-path schneidet ab, ohne die Grundlinie zu verschieben (overflow täte das). */
   .ziffern { display: inline; }
-  /* Statt einer harten Kante blendet das Fach oben und unten weich aus; die stehende Ziffer liegt ganz im vollen Teil */
-  .fach { position: relative; display: inline-block; width: var(--fach); text-align: center; letter-spacing: 0;
-    -webkit-mask-image: linear-gradient(transparent .1em, #000 .3em, #000 calc(100% - .3em), transparent calc(100% - .1em));
-    mask-image: linear-gradient(transparent .1em, #000 .3em, #000 calc(100% - .3em), transparent calc(100% - .1em)); }
-  .filter { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .fach { position: relative; display: inline-block; width: var(--fach); text-align: center; letter-spacing: 0; clip-path: inset(0 -.1em); }
   .mass { visibility: hidden; }
   .gerastert .fach, .gerastert .band span { line-height: var(--zeile); }
   .band { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; }
