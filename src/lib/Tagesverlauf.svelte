@@ -80,7 +80,7 @@
     {#if leer}<p class="keine">Noch keine Daten</p>{/if}
   </div>
   <div class="stunden" aria-hidden="true">
-    {#each saeulen as s}<span>{s.uhr % 3 ? "" : s.uhr === 0 && rollend ? "0 Uhr" : s.uhr}</span>{/each}
+    {#each saeulen as s}<span>{#if s.uhr % 3}{""}{:else if s.uhr === 0 && rollend}0<span class="wort">{" Uhr"}</span>{:else}{s.uhr}{/if}</span>{/each}
   </div>
   {#if zeigeFuss}
     <div class="fuss">
@@ -98,7 +98,7 @@
 
 <style>
   /* Links die Achse von 0 bis zur Obergrenze, rechts die Säulen und darunter die Stunden */
-  .tagesverlauf { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: var(--a-2); padding-top: var(--a-2); }
+  .tagesverlauf { container-type: inline-size; width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: var(--a-2); padding-top: var(--a-2); }
   .saeulen, .stunden { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: var(--a-1); }
   .saeulen { height: 112px; position: relative; border-top: 1px dashed var(--linie-2); border-bottom: 1px solid var(--linie-2); }
   .halb { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--linie); pointer-events: none; }
@@ -125,7 +125,9 @@
   .schlecht { --f: var(--f-schlecht); }
 
   .stunden { padding-top: var(--a-1); font-size: 12px; line-height: 16px; color: var(--tinte-2); font-variant-numeric: tabular-nums; }
-  .stunden span { text-align: center; white-space: nowrap; }
+  /* Mittig unter ihrer Säule, auch wenn die Zahl breiter ist als die Säule; schmal steht statt „0 Uhr“ nur „0“ */
+  .stunden > span { display: flex; justify-content: center; white-space: pre; }
+  @container (max-width: 480px) { .stunden .wort { display: none; } }
 
   .fuss { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a-1) var(--a-4);
     margin-top: var(--a-2); font-size: 12px; line-height: 16px; color: var(--tinte-2); }

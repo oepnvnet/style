@@ -54,13 +54,13 @@ describe("Tagesverlauf", () => {
 
   it("beschriftet die Stunden 0, 3, 6 bis 21", () => {
     const { container } = render(Tagesverlauf, { werte: WERTE });
-    const marken = [...container.querySelectorAll(".stunden span")].map((s) => s.textContent).filter(Boolean);
+    const marken = [...container.querySelectorAll(".stunden > span")].map((s) => s.textContent).filter(Boolean);
     expect(marken).toEqual(["0", "3", "6", "9", "12", "15", "18", "21"]);
   });
 
   it("beginnt mit ab bei einer anderen Stunde, läuft über Mitternacht weiter und nennt die letzten 24 Stunden", () => {
     const { container } = render(Tagesverlauf, { werte: WERTE, ab: 6 });
-    const marken = [...container.querySelectorAll(".stunden span")].map((s) => s.textContent);
+    const marken = [...container.querySelectorAll(".stunden > span")].map((s) => s.textContent);
     expect(marken.filter(Boolean)).toEqual(["6", "9", "12", "15", "18", "21", "0 Uhr", "3"]);
     expect(marken[18]).toBe("0 Uhr");
     expect(container.querySelector(".zeitraum").textContent).toBe("Letzte 24 Stunden");
@@ -113,7 +113,7 @@ describe("Tagesverlauf", () => {
     expect(container.querySelectorAll(".ohne")).toHaveLength(24);
     expect(container.querySelector(".keine").textContent).toBe("Noch keine Daten");
     expect(container.querySelectorAll("em")).toHaveLength(0);
-    const marken = [...container.querySelectorAll(".stunden span")].map((s) => s.textContent).filter(Boolean);
+    const marken = [...container.querySelectorAll(".stunden > span")].map((s) => s.textContent).filter(Boolean);
     expect(marken).toEqual(["0", "3", "6", "9", "12", "15", "18", "21"]);
   });
 
