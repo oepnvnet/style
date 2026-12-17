@@ -35,6 +35,18 @@ async function tippe(feld, text) {
 const markiert = (feld) => document.getElementById(feld.getAttribute("aria-activedescendant"))?.querySelector("b").textContent;
 
 describe("Suche", () => {
+  it("hält jeden Treffer in einer Zeile und behält das letzte Stück des Namens ganz", async () => {
+    const lang = [{ name: "Orte", eintraege: [{ wert: "a", name: "Bad Salzdetfurth/Südstadtcenter" }, { wert: "b", name: "Bebra" }] }];
+    const { feld } = zeige({ gruppen: lang });
+    await tippe(feld, "bad");
+    const [erster, zweiter] = screen.getAllByRole("option");
+    expect(erster.querySelector("b").title).toBe("Bad Salzdetfurth/Südstadtcenter");
+    expect(erster.querySelector(".anfang").textContent).toBe("Bad Salzdetfurth/");
+    expect(erster.querySelector(".ende").textContent).toBe("Südstadtcenter");
+    expect(zweiter.querySelector(".ende")).toBeNull();
+    expect(zweiter.querySelector("b").textContent).toBe("Bebra");
+  });
+
   it("öffnet die Liste erst mit Text und meldet jede Eingabe", async () => {
     const { feld, onsuche } = zeige();
     expect(feld.getAttribute("aria-expanded")).toBe("false");
@@ -85,7 +97,7 @@ describe("Suche", () => {
   it("wählt mit einem Klick auf den Eintrag", async () => {
     const { feld, onwahl, stand } = zeige();
     await tippe(feld, "kobl");
-    await fireEvent.click(screen.getByText("Koblenz Stadtmitte"));
+    await fireEvent.click(screen.getByTitle("Koblenz Stadtmitte"));
     expect(onwahl).toHaveBeenCalledWith(gruppen[0].eintraege[1]);
     expect(stand.wert).toBe("Koblenz Stadtmitte");
   });

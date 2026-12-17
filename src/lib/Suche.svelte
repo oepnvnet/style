@@ -13,6 +13,13 @@
    */
   let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], hinweis = "", fehler = "", onwahl, onsuche, offen = $bindable(false), ...rest } = $props();
 
+  // Ein Treffer steht in einer Zeile. Ist der Name zu lang, kürzt die Mitte: Das letzte Stück („Südstadtcenter“,
+  // „Hbf“) unterscheidet Halte desselben Orts und bleibt immer ganz.
+  const teile = (n) => {
+    const i = Math.max(n.lastIndexOf("/"), n.lastIndexOf(" "));
+    return i > 0 && i < n.length - 1 ? [n.slice(0, i + 1), n.slice(i + 1)] : [n, ""];
+  };
+
   const id = $props.id();
   let feld;
   let aktiv = $state(0);
@@ -114,7 +121,7 @@
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div class="eintrag" class:an={i === index} id="{id}-{i}" role="option" tabindex="-1" aria-selected={i === index}
               onclick={() => waehle(eintrag)} onpointermove={() => (aktiv = i)}>
-              <b>{eintrag.name}</b>{#if eintrag.zusatz}<span>{eintrag.zusatz}</span>{/if}
+              <b title={eintrag.name}><span class="anfang">{teile(eintrag.name)[0]}</span>{#if teile(eintrag.name)[1]}<span class="ende">{teile(eintrag.name)[1]}</span>{/if}</b>{#if eintrag.zusatz}<span class="zusatz">{eintrag.zusatz}</span>{/if}
             </div>
           {/each}
         </div>
@@ -148,6 +155,9 @@
   .gruppe { padding: var(--a-2) 10px var(--a-1); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--tinte-2); }
   .eintrag { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a-3); padding: var(--a-2) 10px; border-radius: 10px; cursor: pointer; line-height: 22px; }
   .eintrag.an { background: var(--flaeche); }
-  .eintrag b { font-weight: 600; min-width: 0; }
-  .eintrag span { flex: none; font-size: var(--t-klein); color: var(--tinte-2); text-align: right; }
+  .eintrag b { display: flex; min-width: 0; font-weight: 600; white-space: pre; }
+  .anfang { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ende { flex: none; }
+  .zusatz { flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--t-klein); color: var(--tinte-2); text-align: right; }
 </style>
