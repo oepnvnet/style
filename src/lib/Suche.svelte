@@ -1,14 +1,17 @@
 <script>
   import Symbol from "./Symbol.svelte";
   import Knopf from "./Knopf.svelte";
+  import Fehlerzeile from "./Fehlerzeile.svelte";
 
   /**
    * Suchfeld mit Vorschlägen. wert: der Text, mit bind:wert gebunden. name: Name für Vorleser.
    * gruppen: [{ name, eintraege: [{ wert, name, zusatz }] }]. onsuche(text) kommt bei jeder Eingabe,
    * onwahl(eintrag) bei der Wahl mit Klick oder Enter. offen: ob die Liste offen ist, mit bind:offen lesbar.
    * Pfeiltasten wandern über alle Gruppen, Escape schließt erst die Liste und leert beim zweiten Mal den Text.
+   * hinweis: Satz als Zeile in der Liste, wenn nichts passt oder die Suche fehlschlug (etwa „Nichts gefunden“).
+   * fehler: Satz direkt unter dem Feld, färbt den Rand rot, ohne die Zeile zu verschieben.
    */
-  let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], onwahl, onsuche, offen = $bindable(false), ...rest } = $props();
+  let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], hinweis = "", fehler = "", onwahl, onsuche, offen = $bindable(false), ...rest } = $props();
 
   const id = $props.id();
   let feld;
@@ -16,6 +19,7 @@
 
   const eintraege = $derived(gruppen.flatMap((g) => g.eintraege));
   const zeigt = $derived(offen && wert.length > 0 && eintraege.length > 0);
+  const zeigtHinweis = $derived(offen && wert.length > 0 && !eintraege.length && !!hinweis);
   const index = $derived(Math.min(aktiv, eintraege.length - 1));
   // Fortlaufende Nummer je Eintrag über alle Gruppen hinweg
   const nummern = $derived(gruppen.map((_, g) => gruppen.slice(0, g).reduce((n, x) => n + x.eintraege.length, 0)));
@@ -52,7 +56,7 @@
       e.preventDefault();
       waehle(eintraege[index]);
     } else if (e.key === "Escape") {
-      if (zeigt) offen = false;
+      if (zeigt || zeigtHinweis) offen = false;
       else if (wert) leere();
       else return;
       e.preventDefault();
@@ -69,7 +73,7 @@
 
 <div class="suche">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="eingabe" onpointerdown={zumFeld}>
+  <div class="eingabe" class:falsch={fehler} onpointerdown={zumFeld}>
     <Symbol name="suche" />
     <input
       bind:this={feld}
@@ -81,7 +85,9 @@
       placeholder={platzhalter}
       aria-label={name}
       aria-autocomplete="list"
-      aria-expanded={zeigt}
+      aria-expanded={zeigt || zeigtHinweis}
+      aria-invalid={fehler ? "true" : undefined}
+      aria-describedby={fehler ? `${id}-fehler` : undefined}
       aria-controls="{id}-liste"
       aria-activedescendant={zeigt && index >= 0 ? `${id}-${index}` : undefined}
       oninput={eingabe}
@@ -94,8 +100,11 @@
     {/if}
   </div>
 
+  <Fehlerzeile id="{id}-fehler" text={fehler} />
+
   <!-- Ein Druck auf die Liste nimmt dem Feld nicht den Fokus, sonst schlösse sie sich vor dem Klick -->
-  <div class="vorschlaege" id="{id}-liste" role="listbox" tabindex="-1" aria-label={name} hidden={!zeigt} onpointerdown={(e) => e.preventDefault()}>
+  <div class="vorschlaege" id="{id}-liste" role="listbox" tabindex="-1" aria-label={name} hidden={!zeigt && !zeigtHinweis} onpointerdown={(e) => e.preventDefault()}>
+    {#if zeigtHinweis}<div class="hinweis" role="status">{hinweis}</div>{/if}
     {#each gruppen as gruppe, g}
       {#if gruppe.eintraege.length}
         <div role="group" aria-labelledby="{id}-g{g}">
@@ -120,6 +129,7 @@
   .eingabe { height: var(--h); display: flex; align-items: center; gap: var(--a-2); padding: 0 var(--a-4); border-radius: var(--r);
     background: var(--grund); color: var(--tinte-2); box-shadow: inset 0 0 0 1px var(--linie-2); cursor: text; transition: box-shadow .12s; }
   .eingabe:focus-within { box-shadow: inset 0 0 0 2px var(--tinte); }
+  .eingabe.falsch { box-shadow: inset 0 0 0 2px var(--schlecht); }
 
   input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: none; appearance: none;
     font-size: var(--t-text); font-weight: 500; color: var(--tinte); }
@@ -134,6 +144,7 @@
   .vorschlaege { position: absolute; z-index: 20; top: calc(100% + var(--a-2)); left: 0; right: 0; padding: var(--a-2);
     background: var(--grund); border-radius: var(--r-ebene); box-shadow: 0 0 0 1px var(--linie-2); max-height: min(60vh, 420px); overflow-y: auto; }
 
+  .hinweis { padding: var(--a-2) 10px; line-height: 22px; color: var(--tinte-2); }
   .gruppe { padding: var(--a-2) 10px var(--a-1); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--tinte-2); }
   .eintrag { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a-3); padding: var(--a-2) 10px; border-radius: 10px; cursor: pointer; line-height: 22px; }
   .eintrag.an { background: var(--flaeche); }

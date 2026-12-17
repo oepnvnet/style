@@ -112,4 +112,22 @@ describe("Suche", () => {
     expect(document.activeElement).toBe(feld);
     expect(screen.queryByRole("button", { name: "Suche leeren" })).toBeNull();
   });
+
+  it("sagt in der Liste, wenn nichts passt, und Escape schließt diese Zeile zuerst", async () => {
+    const { feld, stand } = zeige({ gruppen: [], hinweis: "Nichts gefunden. Anders schreiben oder weniger Buchstaben eingeben." });
+    await tippe(feld, "xyz");
+    expect(screen.getByRole("status").textContent).toBe("Nichts gefunden. Anders schreiben oder weniger Buchstaben eingeben.");
+    expect(feld.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.keyDown(feld, { key: "Escape" });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(stand.wert).toBe("xyz");
+  });
+
+  it("zeigt einen Fehler direkt unter dem Feld und verknüpft ihn", () => {
+    const { feld } = zeige({ fehler: "Die Suche antwortet gerade nicht. Gleich noch einmal versuchen." });
+    const meldung = screen.getByRole("alert");
+    expect(meldung.textContent).toBe("Die Suche antwortet gerade nicht. Gleich noch einmal versuchen.");
+    expect(feld.getAttribute("aria-invalid")).toBe("true");
+    expect(feld.getAttribute("aria-describedby")).toBe(meldung.id);
+  });
 });

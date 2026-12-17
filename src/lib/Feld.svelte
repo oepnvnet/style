@@ -1,9 +1,11 @@
 <script>
   import Symbol from "./Symbol.svelte";
+  import Fehlerzeile from "./Fehlerzeile.svelte";
 
   /**
    * name: Beschriftung über dem Feld. wert: der Text, mit bind:wert gebunden.
-   * fehler: Satz, der sagt, was nicht stimmt und was zu tun ist; färbt den Rand rot und steht unter dem Feld.
+   * fehler: Satz, der sagt, was nicht stimmt und was zu tun ist; färbt den Rand rot und steht direkt unter dem Feld,
+   * über dem, was darunter kommt, damit die anderen Felder der Zeile stehen bleiben.
    * symbol: Name aus symbole.js, steht am rechten Ende. Alles Weitere geht an das <input>.
    */
   let { name, wert = $bindable(""), platzhalter = "", fehler = "", disabled = false, type = "text", symbol = "", id: eigeneId = "", ...rest } = $props();
@@ -44,11 +46,11 @@
       {/if}
     </span>
   </label>
-  {#if fehler}<span class="grund" id={grundId} role="alert">{fehler}</span>{/if}
+  <Fehlerzeile id={grundId} text={fehler} />
 </div>
 
 <style>
-  .feld { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-1); min-width: 0; }
+  .feld { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-1); min-width: 0; }
   .oben { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-1); }
   .name { font-size: var(--t-klein); line-height: 20px; font-weight: 500; color: var(--tinte-2); }
 
@@ -68,6 +70,4 @@
   input::-webkit-datetime-edit { padding: 0; }
   .mitAuswahl .symbol { cursor: pointer; }
   .gesperrt .symbol { cursor: default; color: var(--tinte-3); }
-
-  .grund { font-size: var(--t-klein); line-height: 1.35; color: var(--schlecht); }
 </style>
