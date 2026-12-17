@@ -248,7 +248,7 @@
     .kopf { height: 64px; }
     .innen { gap: var(--a-1); }
     .marke { margin-right: auto; }
-    .leiste, .knoepfe { display: none; }
+    .leiste, .mass, .knoepfe { display: none; }
     .menueKnopf { display: block; }
     .feld, .feld.offen { right: 0; width: 100%; transition: none; }
   }
