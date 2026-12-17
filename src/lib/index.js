@@ -13,6 +13,7 @@ export { default as Knopf } from "./Knopf.svelte";
 export { default as Kurzmeldung } from "./Kurzmeldung.svelte";
 export { default as Ladelinie } from "./Ladelinie.svelte";
 export { default as Leer } from "./Leer.svelte";
+export { default as Linie } from "./Linie.svelte";
 export { default as Liste } from "./Liste.svelte";
 export { default as Punktwahl } from "./Punktwahl.svelte";
 export { default as Rangliste } from "./Rangliste.svelte";

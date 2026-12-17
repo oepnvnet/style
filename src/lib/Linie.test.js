@@ -1,0 +1,60 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/svelte";
+import Linie from "./Linie.svelte";
+
+afterEach(cleanup);
+
+const HALTE = [
+  { wert: "ueberblick", name: "Überblick", href: "/" },
+  { wert: "reise", name: "Reise", href: "/verbindung" },
+  { wert: "zahlen", name: "Zahlen", href: "/zahlen" },
+];
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+// jsdom hat kein PointerEvent: ein MouseEvent mit pointerType tut es
+const zeiger = (el, art, clientX, pointerType = "mouse") => el.dispatchEvent(Object.assign(new MouseEvent(art, { clientX, bubbles: art === "pointermove" }), { pointerType }));
+
+// jsdom kennt kein Layout: die Leiste ist 900 breit, die Halte stehen alle 300 Pixel (Ringmitten bei 10, 310, 610)
+function zeige(aktuell = "reise") {
+  const { container } = render(Linie, { halte: HALTE, aktuell });
+  const leiste = container.querySelector("nav");
+  leiste.getBoundingClientRect = () => ({ left: 0, top: 0, width: 900, height: 60, right: 900, bottom: 60 });
+  [...leiste.querySelectorAll("a")].forEach((a, i) => (a.getBoundingClientRect = () => ({ left: i * 300, top: 0, width: 300, height: 60, right: i * 300 + 300, bottom: 60 })));
+  const scheibe = container.querySelector(".scheibe");
+  const flaeche = container.querySelector(".linie");
+  return { leiste, scheibe, flaeche };
+}
+
+describe("Linie", () => {
+  it("markiert die aktuelle Seite", () => {
+    zeige("zahlen");
+    expect(screen.getByRole("link", { name: "Zahlen" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Reise" }).hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("folgt dem Zeiger über die ganze Breite, steht in Ruhe am nächsten Halt und kehrt beim Verlassen zurück", async () => {
+    const { scheibe, flaeche } = zeige("ueberblick");
+    zeiger(flaeche, "pointerenter", 0);
+    zeiger(flaeche, "pointermove", 470);
+    expect(scheibe.dataset.ziel).toBe("470");
+    zeiger(flaeche, "pointermove", 2000);
+    expect(scheibe.dataset.ziel).toBe("610"); // nie über den letzten Halt hinaus
+    zeiger(flaeche, "pointermove", 440);
+    expect(scheibe.dataset.ziel).toBe("440");
+    await warte(420);
+    expect(scheibe.dataset.ziel).toBe("310");
+
+    zeiger(flaeche, "pointerleave", 440);
+    expect(scheibe.dataset.ziel).toBe("10");
+  });
+
+  it("der Tastaturfokus führt die Scheibe, Touch bewegt sie nicht", async () => {
+    const { scheibe, flaeche } = zeige("ueberblick");
+    await fireEvent.focus(screen.getByRole("link", { name: "Zahlen" }));
+    expect(scheibe.dataset.ziel).toBe("610");
+    await fireEvent.focusOut(screen.getByRole("link", { name: "Zahlen" }), { relatedTarget: null });
+    expect(scheibe.dataset.ziel).toBe("10");
+    zeiger(flaeche, "pointerenter", 470, "touch");
+    zeiger(flaeche, "pointermove", 470, "touch");
+    expect(scheibe.dataset.ziel).toBe("10");
+  });
+});
