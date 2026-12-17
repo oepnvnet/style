@@ -25,6 +25,7 @@ export { default as Regler } from "./Regler.svelte";
 export { default as Reiter } from "./Reiter.svelte";
 export { default as Rundknopf } from "./Rundknopf.svelte";
 export { default as Schalter } from "./Schalter.svelte";
+export { default as Strecke } from "./Strecke.svelte";
 export { default as Stunde } from "./Stunde.svelte";
 export { default as Suche } from "./Suche.svelte";
 export { default as Symbol } from "./Symbol.svelte";

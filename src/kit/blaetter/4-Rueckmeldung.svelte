@@ -7,6 +7,7 @@
   import Knopf from "../../lib/Knopf.svelte";
   import Verweis from "../../lib/Verweis.svelte";
   import Ladelinie from "../../lib/Ladelinie.svelte";
+  import Strecke from "../../lib/Strecke.svelte";
   import Geruest from "../../lib/Geruest.svelte";
   import Leer from "../../lib/Leer.svelte";
 
@@ -14,6 +15,20 @@
   let eigenerText = $state("");
   let kopiert = $state(false);
   let uhr;
+
+  // Nachfahren wie auf der Reiseseite: 13 Werktage, jeder braucht eine bis vier Sekunden; ?fertig=n hält bei n an
+  const halt = new URLSearchParams(location.search).get("fertig");
+  let tage = $state(halt === null ? 0 : Number(halt));
+  let lauf = $state(0);
+  $effect(() => {
+    lauf;
+    if (halt !== null) return;
+    tage = 0;
+    let t;
+    const weiter = () => { t = setTimeout(() => { tage++; if (tage < 13) weiter(); }, 1000 + Math.random() * 3000); };
+    weiter();
+    return () => clearTimeout(t);
+  });
 
   function kopieren() {
     kopiert = true;
@@ -59,6 +74,12 @@
 </div></div>
 <div class="zeile"><span class="was">Wie weit es ist</span><div class="probe breit">
   <Ladelinie name="Tag laden" anteil={0.62} />
+</div></div>
+<div class="zeile" id="strecke"><span class="was">Schritt für Schritt</span><div class="probe breit">
+  <Strecke gesamt={13} fertig={tage} name="Die Auskunft fährt die Abfahrten nach" onziel={() => setTimeout(() => lauf++, 2500)}>{tage} von 13 Werktagen nachgefahren</Strecke>
+</div></div>
+<div class="zeile" id="strecke-viele"><span class="was">Viele Schritte</span><div class="probe breit">
+  <Strecke gesamt={60} fertig={Math.round(tage * 60 / 13)} name="Tage nachfahren">{Math.round(tage * 60 / 13)} von 60 Tagen nachgefahren</Strecke>
 </div></div>
 <div class="zeile titel"><span class="was">Nichts da</span><div class="probe">
   <Leer titel="Für den 3. Oktober gibt es keine Aufzeichnung.">
