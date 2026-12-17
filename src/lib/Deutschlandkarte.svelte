@@ -8,8 +8,8 @@
    * Orte mit einem gewicht ab beschriften (Vorgabe 3) tragen ihren Namen. rang (etwa die Einwohnerzahl) sagt,
    * wer bei Gedränge zuerst beschriftet wird; ohne rang zählt das gewicht, dann die Reihenfolge in orte.
    * gewaehlt: Name des Orts mit Ring. onwahl(ort) meldet Klick, Enter und Leertaste.
-   * Beschriftungen stehen rechts vom Punkt. Liefe eine dort aus der Karte, über eine andere Beschriftung oder einen
-   * mittleren oder großen Punkt, weicht sie nach links, oben oder unten aus; geht nichts davon, entfällt sie.
+   * Beschriftungen stehen rechts vom Punkt. Liefe eine dort aus der Karte, über einen Punkt (welchen auch immer) oder
+   * näher als 8 Pixel an eine andere Beschriftung, weicht sie nach links, oben oder unten aus; geht nichts davon, entfällt sie.
    * Der Ort behält dann seinen Namen im Titel. beschriftungLinks: Namen, deren Beschriftung immer links steht.
    */
   let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, ...rest } = $props();
@@ -28,6 +28,8 @@
   });
   const k = $derived(gemessen ? (13 * FELD.breite) / gemessen / 19 : 1);
   const schrift = $derived(19 * k);
+  // Ein Pixel auf dem Bildschirm in Einheiten der Karte
+  const pixel = $derived(schrift / 13);
   // Geschätzte Breite einer Beschriftung in Poppins; genau genug, um Rand und Nachbarn zu meiden
   const breite = (text) => text.length * schrift * 0.62;
 
@@ -44,7 +46,7 @@
 
   // Mögliche Lagen einer Beschriftung: Grundlinie, Ausrichtung, das Feld, das die Schrift belegt, und wie ungern sie gewählt wird.
   // Neben dem Punkt darf sie etwas nach oben oder unten rutschen, bevor sie über oder unter den Punkt wechselt.
-  // Gewählt wird die Lage, die am wenigsten über Punkte und andere Beschriftungen läuft.
+  // Von den freien Lagen gilt die mit dem kleinsten vorzug.
   function lagen(p, w) {
     const a = p.r + 9 * Math.max(1, k), mitte = p.y + 6.5 * k;
     const feld = (x0, grund) => [x0, grund - 14 * k, x0 + w, grund + 4 * k];
@@ -56,17 +58,24 @@
     const mittig = (seite, grund, dx, vorzug) => ({ seite, x: p.x + dx, y: grund, anker: "middle", feld: feld(p.x + dx - w / 2, grund), vorzug });
     return [
       ...seitlich(0, 0), ...seitlich(5 * k, 2), ...seitlich(-5 * k, 2), ...seitlich(10 * k, 4), ...seitlich(-10 * k, 4),
-      ...[0, w / 4, -w / 4].flatMap((dx, i) => [mittig("oben", ueber, dx, 6 + i), mittig("unten", unter, dx, 7 + i)]),
+      ...seitlich(15 * k, 6), ...seitlich(-15 * k, 6),
+      // Über und unter dem Punkt, auch etwas zur Seite und etwas weiter weg, solange der Name noch beim Punkt steht
+      ...[0, w / 4, -w / 4, w / 2 - p.r, p.r - w / 2].flatMap((dx, i) => [
+        mittig("oben", ueber, dx, 8 + i), mittig("unten", unter, dx, 9 + i),
+        mittig("oben", ueber - 6 * k, dx, 14 + i), mittig("unten", unter + 6 * k, dx, 15 + i),
+      ]),
     ];
   }
   const ueberlapp = ([a0, b0, a1, b1], [c0, d0, c1, d1]) => Math.max(0, Math.min(a1, c1) - Math.max(a0, c0)) * Math.max(0, Math.min(b1, d1) - Math.max(b0, d0));
 
   const beschriftungen = $derived.by(() => {
     const innen = ([x0, y0, x1, y1]) => x0 >= 0 && y0 >= 0 && x1 <= FELD.breite && y1 <= FELD.hoehe;
-    // Punkte darf eine Beschriftung streifen, das kostet aber (große Punkte viermal so viel). Der Punkt eines Orts,
-    // der schon beschriftet ist, bleibt frei, ebenso jede andere Beschriftung.
-    const punktfeld = (q) => [q.x - q.r - 1, q.y - q.r - 1, q.x + q.r + 1, q.y + q.r + 1];
-    const alle = punkte.map((q) => ({ q, feld: punktfeld(q), last: (q.ort.gewicht ?? 1) >= 2 ? 4 : 1 }));
+    // Keine Beschriftung liegt über einem Punkt, beschriftet oder nicht, samt dem hellen Rand um Punkt und Schrift.
+    // Zwischen zwei Beschriftungen bleiben 8 Pixel frei.
+    const rand = 1.5 * k + 1.5;
+    const punktfeld = (q) => [q.x - q.r - rand, q.y - q.r - rand, q.x + q.r + rand, q.y + q.r + rand];
+    const luft = 8 * pixel;
+    const mitLuft = ([x0, y0, x1, y1]) => [x0 - luft, y0 - luft, x1 + luft, y1 + luft];
     const fertig = [];
     // Wichtige Orte zuerst: rang, dann gewicht, dann die Reihenfolge in orte. Die Wahl eines Orts ändert daran nichts.
     const wert = (p) => [p.ort.rang ?? -Infinity, p.ort.gewicht ?? 1, -orte.indexOf(p.ort)];
@@ -76,17 +85,15 @@
       const moeglich = lagen(p, breite(`${p.ort.name} ${p.wert}`))
         .filter((l) => !beschriftungLinks.includes(p.ort.name) || l.seite === "links")
         .filter((l) => innen(l.feld))
-        .filter((l) => !fertig.some((f) => ueberlapp(mitLuft(l.feld), f.feld) > 0 || ueberlapp(l.feld, punktfeld(f)) > 0));
+        .filter((l) => !punkte.some((q) => q !== p && ueberlapp(l.feld, punktfeld(q)) > 0))
+        .filter((l) => !fertig.some((f) => ueberlapp(mitLuft(l.feld), f.feld) > 0));
       if (!moeglich.length) continue;
-      const kosten = (l) => alle.reduce((s, b) => s + (b.q === p ? 0 : b.last * ueberlapp(l.feld, b.feld)), 0) + l.vorzug;
-      const beste = moeglich.reduce((a, b) => (kosten(b) < kosten(a) ? b : a));
+      const beste = moeglich.reduce((a, b) => (b.vorzug < a.vorzug ? b : a));
       fertig.push({ ...p, ...beste });
     }
     // Gezeichnet wird in der Reihenfolge von orte, damit die Liste der Beschriftungen ruhig bleibt
     return fertig.sort((a, b) => orte.indexOf(a.ort) - orte.indexOf(b.ort));
   });
-  // Zwischen zwei Beschriftungen bleibt etwas Luft
-  const mitLuft = ([x0, y0, x1, y1]) => [x0 - 2 * k, y0 - 2 * k, x1 + 2 * k, y1 + 2 * k];
 
   function taste(e, ort) {
     if (e.key !== "Enter" && e.key !== " ") return;

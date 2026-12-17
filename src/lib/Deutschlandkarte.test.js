@@ -128,10 +128,41 @@ describe("Deutschlandkarte", () => {
       }
     });
 
+    it("hält 8 Pixel zwischen Beschriftungen und legt keine über einen Punkt, auch keinen unbeschrifteten", () => {
+      // Wie auf der Seite: mittlere Orte beschriftet, kleine Orte ohne Namen dazwischen
+      const ORTE_RUHR = [
+        ...RUHR.map((o) => ({ ...o, gewicht: ["Köln", "Dortmund"].includes(o.name) ? 3 : o.name === "Düsseldorf" || o.name === "Essen" ? 2 : 1 })),
+        { name: "Mülheim", lon: 6.88, lat: 51.43, anteil: 90, gewicht: 1 },
+        { name: "Oberhausen", lon: 6.86, lat: 51.47, anteil: 87, gewicht: 1 },
+        { name: "Neuss", lon: 6.69, lat: 51.2, anteil: 91, gewicht: 1 },
+        { name: "Hagen", lon: 7.47, lat: 51.36, anteil: 86, gewicht: 1 },
+        { name: "Solingen", lon: 7.08, lat: 51.17, anteil: 89, gewicht: 1 },
+        { name: "Leverkusen", lon: 7.0, lat: 51.03, anteil: 88, gewicht: 1 },
+      ];
+      const { container } = render(Deutschlandkarte, { orte: ORTE_RUHR, beschriften: 2 });
+      const texte = namen(container);
+      expect(texte.map((t) => t.textContent.split(" ")[0])).toEqual(expect.arrayContaining(["Köln", "Dortmund"]));
+      const felder = texte.map(feld);
+      // Ohne Messung ist die Karte 480 Pixel breit: ein Pixel sind 19/13 Einheiten
+      const luft = (8 * 19) / 13;
+      for (const [i, a] of felder.entries()) {
+        for (const b of felder.slice(i + 1)) expect(schnitt([a[0] - luft, a[1] - luft, a[2] + luft, a[3] + luft], b)).toBe(false);
+      }
+      for (const [i, a] of felder.entries()) {
+        const eigener = texte[i].textContent.split(" ")[0];
+        for (const kreis of container.querySelectorAll("circle.punkt")) {
+          if (kreis.closest(".ort").getAttribute("aria-label").startsWith(`${eigener}:`)) continue;
+          const [cx, cy, r] = ["cx", "cy", "r"].map((n) => +kreis.getAttribute(n));
+          expect(schnitt(a, [cx - r, cy - r, cx + r, cy + r]), `${eigener} über einem Punkt`).toBe(false);
+        }
+      }
+    });
+
     it("beschriftet die größten Orte zuerst, gleich in welcher Reihenfolge sie kommen", () => {
       const vorwaerts = namen(render(Deutschlandkarte, { orte: RUHR }).container).map((t) => t.textContent.split(" ")[0]);
       const rueckwaerts = namen(render(Deutschlandkarte, { orte: [...RUHR].reverse() }).container).map((t) => t.textContent.split(" ")[0]);
-      expect([...vorwaerts].sort()).toEqual(["Dortmund", "Düsseldorf", "Essen", "Köln"]);
+      // Acht große Punkte dicht an dicht: nur wo Platz ist, ohne einen Punkt zu verdecken, bleibt eine Beschriftung
+      expect([...vorwaerts].sort()).toEqual(["Dortmund", "Essen", "Köln"]);
       expect([...rueckwaerts].sort()).toEqual([...vorwaerts].sort());
     });
 
