@@ -1,17 +1,20 @@
 <script>
-  import { drehung, lesbar, naechster, rolle, stand, stellenVon, verwischung } from "./zaehler.js";
+  import { band, drehung, lesbar, naechster, stand, stellenVon, verwischung } from "./zaehler.js";
 
   /**
    * Der laufende Zähler, etwa der Datenpunkte. Jede Ziffer steht in einem festen Fach so breit wie die breiteste
    * Ziffer und dreht nach oben wie ein Zählwerk; zwischen zwei Messungen läuft er stetig mit der Rate weiter und
    * geht nie zurück. Breiter wird er nur, wenn eine Stelle dazukommt.
    * wert: der gemessene Stand. rate: was je Sekunde dazukommt. zeit: wann gemessen wurde (ms, Vorgabe: als wert kam).
+   * takt: in welchem Abstand (ms) die nächste Messung kommt; dann läuft er bis zum erwarteten nächsten Stand, bremst
+   * kurz davor und wartet dort. Ohne takt zählt er unbegrenzt weiter. Ist eine neue Messung kleiner als das Gezeigte,
+   * wird er langsamer bis zum Stehen, bis die Messung ihn einholt; ist sie größer, holt er sie weich ein.
    * groesse: "text" (im Satz, Größe und Schnitt vom Text drumherum) oder "gross" (die Aussage einer Seite).
    * Vorleser hören die Zahl, höchstens alle 10 Sekunden neu. Bei reduzierter Bewegung springt die Zahl jede Sekunde.
    * Das Drehen läuft nur, solange der Zähler zu sehen und der Reiter vorn ist. Jede Ziffer, die wechselt, rollt
    * weich weiter und ist dabei senkrecht unscharf, je schneller, desto mehr; oben und unten blendet das Fach weich aus.
    */
-  let { wert = 0, rate = 0, zeit, groesse = "text", ...rest } = $props();
+  let { wert = 0, rate = 0, zeit, takt, groesse = "text", ...rest } = $props();
 
   const uid = $props.id();
   // Ab so vielen Ziffern je Sekunde folgt eine Stelle dem Wert direkt (sie dreht ohnehin unscharf durch)
@@ -23,17 +26,21 @@
   let stellen = $state(stellenVon(wert));
   let ansage = $state(lesbar(wert));
   let breite = $state(0.62); // em, wird gemessen
-  let zeile = $state(0); // Höhe einer Ziffernzeile in ganzen Pixeln, damit jede Ziffer auf derselben Grundlinie liegt
+  // Höhe einer Ziffernzeile in ganzen Pixeln, damit jede Ziffer auf derselben Grundlinie liegt; nie höher als die Zeile
+  // des Texts, sonst machte der Zähler seine Zeile höher und ragte aus ihr heraus
+  let zeile = $state(0);
+  let inhalt = 0; // Höhe der Schrift selbst (Ober- bis Unterlänge), Maß für die Unschärfe
+  let ziffer = $state(null); // Oberkante der Ziffer und Grundlinie im Fach, in Pixeln, für die Maske
 
   // Gezeigt wird außerhalb der Reaktivität: das Bild setzt nur transform, Svelte zeichnet nur neu, wenn eine Stelle dazukommt
   let gezeigt = wert;
-  let basis = { wert, rate, seit: Date.now() };
+  let basis = { wert, rate, seit: Date.now(), takt };
   let baender = [];
   let unschaerfe = []; // feGaussianBlur je Fach
   let lage = []; // wie weit jedes Band gerade gedreht ist, 0 bis unter 10
   let ruhig = false;
 
-  const ziel = () => stand(basis.wert, basis.rate, basis.seit, Date.now());
+  const ziel = () => stand(basis.wert, basis.rate, basis.seit, Date.now(), basis.takt);
 
   /**
    * Stellt die Bänder auf den Wert v. dt: Sekunden seit dem letzten Bild (0: sofort, ohne Rollen). Schnelle Stellen
@@ -43,16 +50,14 @@
     const n = stellenVon(v);
     if (n !== stellen) { stellen = n; lage = []; return; } // das Bild danach findet die neuen Fächer
     const d = drehung(ganz ? Math.floor(v) : v, n);
-    const grenze = 0.11 * (zeile || 20); // stärkste Unschärfe in Pixeln, ein Neuntel der Zeile
+    const grenze = 0.11 * (inhalt || zeile || 20); // stärkste Unschärfe in Pixeln, ein Neuntel der Schrifthöhe
     for (let i = 0; i < n; i++) {
       const b = baender[i];
       if (!b) continue;
       const proSekunde = basis.rate / 10 ** (n - 1 - i);
-      const alt = lage[i] ?? d[i];
-      let neu = d[i], tempo = proSekunde;
-      if (!ruhig && dt > 0 && proSekunde < DIREKT) {
-        ({ lage: neu, tempo } = rolle(alt, d[i], dt, ROLLEN));
-      } else if (ruhig || dt === 0) tempo = 0;
+      let neu = d[i], tempo = 0;
+      // Ein Band, das schon steht, dreht immer vorwärts zu seiner Ziffer, auch nach einem Sprung des Werts
+      if (!ruhig && lage[i] !== undefined && (dt > 0 || !ganz)) ({ lage: neu, tempo } = band(lage[i], d[i], dt, proSekunde, ROLLEN, DIREKT));
       lage[i] = neu;
       b.style.transform = `translateY(${(-neu * 100) / 11}%)`;
       const sigma = ruhig ? 0 : verwischung(tempo, grenze);
@@ -61,7 +66,7 @@
   }
 
   $effect.pre(() => {
-    basis = { wert, rate, seit: zeit ?? Date.now() };
+    basis = { wert, rate, seit: zeit ?? Date.now(), takt };
   });
 
   // Fächer neu einsammeln, wenn sich ihre Zahl ändert
@@ -73,6 +78,18 @@
   });
 
   // Breite eines Fachs: die breiteste Ziffer der Schrift, gemessen, sobald die Schrift da ist
+  // Wo im Fach die Ziffer steht: Oberkante der 0 und Grundlinie in Pixeln ab der Oberkante des Fachs
+  function lage0(stil, hoehe) {
+    const ctx = typeof document !== "undefined" && document.createElement("canvas").getContext?.("2d");
+    if (!ctx) return null;
+    ctx.font = `${stil.fontWeight} ${stil.fontSize} ${stil.fontFamily}`;
+    const m = ctx.measureText("0");
+    const auf = m.fontBoundingBoxAscent, ab = m.fontBoundingBoxDescent, kopf = m.actualBoundingBoxAscent;
+    if (!(auf > 0) || !(kopf > 0)) return null;
+    const grund = (hoehe - (auf + (ab || 0))) / 2 + auf;
+    return { oben: grund - kopf, grund };
+  }
+
   $effect(() => {
     const miss = () => {
       const lineal = wurzel.querySelector(".lineal");
@@ -84,7 +101,12 @@
       // Die Ziffern haben Vorbreite an beiden Seiten: 0,03 em enger berührt sich nichts und läuft ruhiger
       if (w > 0) breite = Math.ceil(((w + lauf) / gr - .03) * 1000) / 1000;
       const h = wurzel.querySelector(".mass")?.getBoundingClientRect().height;
-      if (h > 0) zeile = Math.round(h);
+      if (h > 0) {
+        inhalt = h;
+        const lh = parseFloat(stil.lineHeight); // "normal" ergibt NaN: dann ist die Zeile so hoch wie die Schrift
+        zeile = Math.max(1, Math.floor(lh > 0 ? Math.min(lh, Math.max(h, lh)) : h));
+        ziffer = lage0(stil, zeile);
+      }
     };
     miss();
     document.fonts?.ready.then(miss);
@@ -97,7 +119,7 @@
     const schritt = (t) => {
       const dt = letzte ? (t - letzte) / 1000 : 0;
       letzte = t;
-      gezeigt = naechster(gezeigt, ziel(), basis.rate, Math.min(dt, 1));
+      gezeigt = naechster(gezeigt, ziel(), basis.rate, Math.min(dt, 0.1));
       zeichne(gezeigt, false, Math.min(dt, 0.1));
       bild = requestAnimationFrame(schritt);
     };
@@ -116,8 +138,8 @@
       ? new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; lauf(); }) : null;
     beobachter?.observe(wurzel);
     document.addEventListener("visibilitychange", lauf);
-    // Eine neue Messung zeigt sich sofort, auch wenn kein Bild läuft (die Zahl geht dabei nie zurück)
-    const neu = () => { gezeigt = Math.max(gezeigt, ziel() - basis.rate * 2); zeichne(gezeigt, ruhig); };
+    // Eine neue Messung: läuft das Bild, holt es sie weich ein (naechster); sonst zeigt sie sich sofort. Nie zurück.
+    const neu = () => { if (bild) return; gezeigt = Math.max(gezeigt, ziel()); zeichne(gezeigt, true); };
     neuMessung = neu;
     lauf();
     const sage = setInterval(() => (ansage = lesbar(gezeigt)), 10000);
@@ -126,7 +148,7 @@
 
   let neuMessung = null;
   $effect(() => {
-    wert; rate; zeit;
+    wert; rate; zeit; takt;
     neuMessung?.();
   });
 
@@ -136,7 +158,8 @@
 
 <span class="zaehler {groesse}" bind:this={wurzel} {...rest}>
   <span class="vorleser" aria-live="polite">{ansage}</span>
-  <span class="ziffern" class:gerastert={zeile > 0} aria-hidden="true" style:--fach="{breite}em" style:--zeile="{zeile}px">
+  <span class="ziffern" class:gerastert={zeile > 0} class:vermessen={!!ziffer} aria-hidden="true" style:--fach="{breite}em" style:--zeile="{zeile}px"
+    style:--z-oben={ziffer ? `${ziffer.oben.toFixed(2)}px` : undefined} style:--z-grund={ziffer ? `${ziffer.grund.toFixed(2)}px` : undefined}>
     <!-- Ohne Leerraum zwischen den Fächern: jeder Umbruch hier stünde als Leerzeichen zwischen den Ziffern -->
     {#each faecher as f (f.i)}{#if f.punkt}<span class="punkt">.</span>{/if}<span class="fach"><span class="mass">0</span><span class="band" style:filter="url(#{uid}-u{f.i})">{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0] as z}<span>{z}</span>{/each}</span></span>{/each}
   </span>
@@ -155,13 +178,22 @@
   .lineal span { display: inline-block; letter-spacing: 0; }
 
   /* Ein Fach: eine unsichtbare 0 gibt Höhe und Grundlinie, das Band mit 0 bis 9 und wieder 0 liegt darüber.
-     Eine Maske verbirgt, was darüber und darunter liegt, ohne die Grundlinie zu verschieben (overflow täte das):
+     Eine Maske verbirgt, was darüber und darunter liegt, ohne die Grundlinie zu verschieben (overflow: hidden täte das):
      Sie ist voll, wo die Ziffern stehen, und läuft in Ober- und Unterlänge weich aus. */
   .ziffern { display: inline; }
   /* Statt einer harten Kante blendet das Fach oben und unten weich aus; die stehende Ziffer liegt ganz im vollen Teil */
-  .fach { position: relative; display: inline-block; width: var(--fach); text-align: center; letter-spacing: 0;
+  /* overflow: clip schneidet das Band am Fach ab und nimmt es aus der Scrollhöhe der Seite, ohne (anders als hidden) die
+     Grundlinie zu verschieben; contain: paint tut dasselbe, wo clip fehlt. Sichtbar ist dort ohnehin nur, was die Maske lässt. */
+  .fach { position: relative; display: inline-block; width: var(--fach); text-align: center; letter-spacing: 0; contain: paint; overflow: clip;
     -webkit-mask-image: linear-gradient(transparent .1em, #000 .3em, #000 calc(100% - .3em), transparent calc(100% - .1em));
     mask-image: linear-gradient(transparent .1em, #000 .3em, #000 calc(100% - .3em), transparent calc(100% - .1em)); }
+  /* Gemessen hängt die Maske an der Ziffer statt am Fach: voll von knapp über der 0 bis knapp unter die Grundlinie,
+     darüber und darunter 0,2 em weich, in enger Zeile entsprechend kürzer; nichts davon reicht über die Zeile hinaus */
+  .vermessen .fach {
+    -webkit-mask-image: linear-gradient(transparent max(0px, calc(var(--z-oben) - .25em)), #000 max(calc(var(--z-oben) - .05em), calc(var(--z-oben) * .6)),
+      #000 min(calc(var(--z-grund) + .11em), calc(var(--z-grund) + (100% - var(--z-grund)) * .4)), transparent min(calc(var(--z-grund) + .31em), 100%));
+    mask-image: linear-gradient(transparent max(0px, calc(var(--z-oben) - .25em)), #000 max(calc(var(--z-oben) - .05em), calc(var(--z-oben) * .6)),
+      #000 min(calc(var(--z-grund) + .11em), calc(var(--z-grund) + (100% - var(--z-grund)) * .4)), transparent min(calc(var(--z-grund) + .31em), 100%)); }
   .filter { position: absolute; width: 0; height: 0; overflow: hidden; }
   .mass { visibility: hidden; }
   .gerastert .fach, .gerastert .band span { line-height: var(--zeile); }

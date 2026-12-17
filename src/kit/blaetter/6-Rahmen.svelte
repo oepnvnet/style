@@ -2,6 +2,7 @@
   import Kopf from "../../lib/Kopf.svelte";
   import Bahnhofsuhr from "../../lib/Bahnhofsuhr.svelte";
   import Linie from "../../lib/Linie.svelte";
+  import Zaehler from "../../lib/Zaehler.svelte";
   import Rundknopf from "../../lib/Rundknopf.svelte";
 
   const HALTE = [
@@ -55,7 +56,8 @@
 
 <h3>Fuß</h3>
 <div class="zeile" id="fuss-linie"><span class="was">Die Seiten als Linie</span><div class="probe breit">
-  <footer class="fuss"><Linie halte={HALTE} aktuell="reise">{#snippet ende()}<Bahnhofsuhr />{/snippet}</Linie></footer>
+  <footer class="fuss"><Linie halte={HALTE} aktuell="reise">{#snippet ende()}<Bahnhofsuhr />{/snippet}</Linie>
+    <p class="stand"><b><Zaehler wert={4243417000} rate={3557} /></b> Datenpunkte seit dem 6. Oktober 2026.</p></footer>
 </div></div>
 
 <style>
@@ -67,4 +69,6 @@
   /* Wie im Fuß der Seiten: ein leicht abgesetzter Grund, die Ringe nehmen ihn als Füllung */
   .fuss { --linie-grund: color-mix(in srgb, var(--flaeche) 60%, var(--grund)); background: var(--linie-grund); padding: var(--a-6) var(--a-5) var(--a-5); }
   .breit { max-width: 1180px; }
+  .stand { margin-top: var(--a-4); font-size: var(--t-klein); line-height: 1.6; color: var(--tinte-2); }
+  .stand b { color: var(--tinte); }
 </style>
