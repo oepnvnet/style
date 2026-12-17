@@ -27,6 +27,8 @@
   const leer = $derived(!stunden.length);
   // Die Stunde mit dem kleinsten Anteil trägt ihre Zahl; bei Gleichstand die frühere
   const tief = $derived(stunden.reduce((best, h) => (best < 0 || werte[h].anteil < werte[best].anteil ? h : best), -1));
+  // Die Zahl steht über der höchsten Säule zwei Stunden links und rechts davon, damit sie keine Nachbarsäule schneidet
+  const ueber = $derived(Math.max(0, ...saeulen.filter((s) => !s.leer && Math.abs(s.h - tief) <= 2).map((s) => s.hoehe)));
   const imFenster = (h) => gewaehlt != null && h >= gewaehlt && h < gewaehlt + 3;
 
   let gruppe = $state();
@@ -63,9 +65,9 @@
         >{#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" class:blass={gewaehlt != null && !imFenster(s.h)} style:height="{s.hoehe}%"></i>{/if}</button>
       {:else}
         <span class="spalte" role="img" title={s.wort} aria-label={s.wort}>
-          {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" style:height="{s.hoehe}%">
-            {#if s.h === tief}<em class:links={s.h < 2} class:rechts={s.h > 21}>{prozent(werte[s.h].anteil)}</em>{/if}
-          </i>{/if}
+          {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" style:height="{s.hoehe}%"></i>
+            {#if s.h === tief}<em class:links={s.h < 2} class:rechts={s.h > 21} style:bottom="calc({ueber}% + var(--a-1))">{prozent(werte[s.h].anteil)}</em>{/if}
+          {/if}
         </span>
       {/if}
     {/each}
@@ -88,7 +90,7 @@
   .achse span { position: absolute; right: 0; top: -8px; }
   .achse span + span { top: auto; bottom: -8px; }
 
-  .spalte { display: flex; align-items: flex-end; height: 100%; min-width: 0; padding: 0; border: 0; background: none; border-radius: var(--r-saeule) var(--r-saeule) 0 0; }
+  .spalte { position: relative; display: flex; align-items: flex-end; height: 100%; min-width: 0; padding: 0; border: 0; background: none; border-radius: var(--r-saeule) var(--r-saeule) 0 0; }
   button.spalte { cursor: pointer; }
   .saeule { display: block; width: 100%; position: relative; border-radius: var(--r-saeule) var(--r-saeule) 0 0; background: var(--f); transition: opacity .12s; }
   .blass { opacity: .32; }
@@ -102,7 +104,7 @@
   .zaeh { --f: var(--f-zaeh); }
   .schlecht { --f: var(--f-schlecht); }
 
-  em { position: absolute; bottom: calc(100% + var(--a-1)); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  em { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap;
     font-style: normal; font-size: var(--t-klein); font-weight: 600; line-height: 16px; color: var(--tinte); font-variant-numeric: tabular-nums; }
   em.links { left: 0; transform: none; }
   em.rechts { left: auto; right: 0; transform: none; }
