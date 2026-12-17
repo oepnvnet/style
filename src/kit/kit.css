@@ -12,7 +12,7 @@
 
 /* Eine Zeile: links, was es ist, rechts die Probe */
 .zeile { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--a-2) var(--a-5); align-items: center; padding: var(--a-2) 0; }
-.zeile > .was { font-size: var(--t-klein); color: var(--tinte-2); line-height: 1.3; align-self: start; padding-top: 13px; }
+.zeile > .was { font-size: var(--t-klein); color: var(--tinte-2); line-height: 1.3; align-self: start; padding-top: 14px; }
 .probe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a-2) var(--a-4); min-width: 0; }
 .probe.hoch { display: grid; gap: var(--a-3); justify-items: start; }
 .probe.breit { display: block; max-width: 640px; }
