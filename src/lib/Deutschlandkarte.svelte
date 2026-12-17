@@ -13,8 +13,10 @@
    * Beschriftungen stehen rechts vom Punkt. Liefe eine dort aus der Karte, über einen Punkt (welchen auch immer) oder
    * näher als 8 Pixel an eine andere Beschriftung, weicht sie nach links, oben oder unten aus; geht nichts davon, entfällt sie.
    * Der Ort behält dann seinen Namen im Titel. beschriftungLinks: Namen, deren Beschriftung immer links steht.
+   * Für andere Werte als die Pünktlichkeit: jeder Ort bringt seine stufe ("gut", "zaeh", "schlecht") und seinen text
+   * („4,2 min im Mittel“) mit, und legende [{ stufe, text }] sagt unter der Karte, was die Farben heißen.
    */
-  let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, ...rest } = $props();
+  let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, legende = null, ...rest } = $props();
 
   // Alle Punkte gleich groß: die Größe sagt nichts, die großen Orte erkennt man an ihren Namen
   const RADIUS = 6;
@@ -40,8 +42,9 @@
     orte
       .map((o) => {
         const [x, y] = lage(o.lon, o.lat);
-        const wert = prozent(o.anteil);
-        return { ort: o, x, y, r: RADIUS, wert, stufe: stufe(o.anteil), titel: `${o.name}: ${wert} pünktlich` };
+        const eigen = o.stufe != null && o.text != null;
+        const wert = eigen ? o.text : prozent(o.anteil);
+        return { ort: o, x, y, r: RADIUS, wert, stufe: eigen ? o.stufe : stufe(o.anteil), titel: eigen ? `${o.name}: ${wert}` : `${o.name}: ${wert} pünktlich` };
       })
       // Der gewählte liegt oben
       .sort((a, b) => (a.ort.name === gewaehlt) - (b.ort.name === gewaehlt)),
@@ -131,7 +134,11 @@
     <text class="name" x={p.x} y={p.y} text-anchor={p.anker} style:font-size="{schrift}px" style:stroke-width={3 * k} aria-hidden="true">{p.ort.name} <tspan>{p.wert}</tspan></text>
   {/each}
 </svg>
-<p class="farben">pünktlich: <span><i class="gut"></i>ab {prozent(90)}</span> <span><i class="zaeh"></i>82 bis {prozent(89)}</span> <span><i class="schlecht"></i>unter {prozent(82)}</span></p>
+{#if legende}
+  <p class="farben">{#each legende as l}<span><i class={l.stufe}></i>{l.text}</span>{" "}{/each}</p>
+{:else}
+  <p class="farben">pünktlich: <span><i class="gut"></i>ab {prozent(90)}</span> <span><i class="zaeh"></i>82 bis {prozent(89)}</span> <span><i class="schlecht"></i>unter {prozent(82)}</span></p>
+{/if}
 </div>
 
 <style>

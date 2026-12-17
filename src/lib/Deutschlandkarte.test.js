@@ -46,6 +46,15 @@ describe("Deutschlandkarte", () => {
     expect([...farben.querySelectorAll("i")].map((i) => i.classList[0])).toEqual(["gut", "zaeh", "schlecht"]);
   });
 
+  it("färbt nach eigener Stufe mit eigenem Text und eigener Legende, für andere Werte als die Pünktlichkeit", () => {
+    const orte = ORTE.map((o, i) => ({ ...o, stufe: ["gut", "zaeh", "schlecht", "zaeh", "gut"][i], text: `${i + 1} min im Mittel` }));
+    const legende = [{ stufe: "gut", text: "kleinstes Viertel" }, { stufe: "zaeh", text: "Mitte" }, { stufe: "schlecht", text: "größtes Viertel" }];
+    const { container, ort } = karte({ orte, legende });
+    expect(ort("Köln").getAttribute("aria-label")).toBe("Köln: 1 min im Mittel");
+    expect(ort("Dresden").querySelector(".punkt").classList.contains("schlecht")).toBe(true);
+    expect(container.querySelector(".farben").textContent.replace(/\s+/g, " ").trim()).toBe("kleinstes Viertel Mitte größtes Viertel");
+  });
+
   it("nennt jeden Ort mit seinem Anteil", () => {
     const { ort } = karte();
     expect(ort("Köln").getAttribute("aria-label")).toBe(`Köln: ${p(80)} pünktlich`);
