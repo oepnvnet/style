@@ -1,6 +1,7 @@
 // Alle Bausteine von oepnv.net. Farben, Maße und Schrift: import "@oepnvnet/style/grund.css".
 export { default as Balkenliste } from "./Balkenliste.svelte";
 export { default as Band } from "./Band.svelte";
+export { default as Bahnhofsuhr } from "./Bahnhofsuhr.svelte";
 export { default as Blase } from "./Blase.svelte";
 export { default as Datumswahl } from "./Datumswahl.svelte";
 export { default as Deutschlandkarte } from "./Deutschlandkarte.svelte";

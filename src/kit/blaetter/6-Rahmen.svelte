@@ -1,5 +1,6 @@
 <script>
   import Kopf from "../../lib/Kopf.svelte";
+  import Bahnhofsuhr from "../../lib/Bahnhofsuhr.svelte";
   import Linie from "../../lib/Linie.svelte";
   import Rundknopf from "../../lib/Rundknopf.svelte";
 
@@ -54,7 +55,7 @@
 
 <h3>Fuß</h3>
 <div class="zeile" id="fuss-linie"><span class="was">Die Seiten als Linie</span><div class="probe breit">
-  <footer class="fuss"><Linie halte={HALTE} aktuell="reise" /></footer>
+  <footer class="fuss"><Linie halte={HALTE} aktuell="reise">{#snippet ende()}<Bahnhofsuhr />{/snippet}</Linie></footer>
 </div></div>
 
 <style>
@@ -65,5 +66,5 @@
   .rahmen { border-bottom: 1px solid var(--linie); }
   /* Wie im Fuß der Seiten: ein leicht abgesetzter Grund, die Ringe nehmen ihn als Füllung */
   .fuss { --linie-grund: color-mix(in srgb, var(--flaeche) 60%, var(--grund)); background: var(--linie-grund); padding: var(--a-6) var(--a-5) var(--a-5); }
-  .breit { max-width: 720px; }
+  .breit { max-width: 1180px; }
 </style>
