@@ -1,0 +1,115 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/svelte";
+import { SvelteMap } from "svelte/reactivity";
+import Suche from "./Suche.svelte";
+
+afterEach(cleanup);
+
+const gruppen = [
+  { name: "Bahnhöfe", eintraege: [
+    { wert: "koblenz-hbf", name: "Koblenz Hbf", zusatz: "Rheinland-Pfalz" },
+    { wert: "koblenz-stadtmitte", name: "Koblenz Stadtmitte", zusatz: "Rheinland-Pfalz" },
+  ] },
+  { name: "Linien", eintraege: [
+    { wert: "re-5", name: "RE 5", zusatz: "Wesel nach Koblenz" },
+    { wert: "rb-26", name: "RB 26", zusatz: "Köln nach Mainz" },
+  ] },
+];
+
+// Bindet wert wie bind:wert in einer Seite: reaktiv (SvelteMap, Runen gibt es nur in .svelte.js) und zum Nachsehen
+function zeige(weitere = {}) {
+  const werte = new SvelteMap([["wert", ""]]);
+  const stand = { get wert() { return werte.get("wert"); } };
+  const onwahl = vi.fn();
+  const onsuche = vi.fn();
+  render(Suche, { props: { name: "Ort, Linie oder Verbund", gruppen, onwahl, onsuche, get wert() { return werte.get("wert"); }, set wert(w) { werte.set("wert", w); }, ...weitere } });
+  const feld = screen.getByRole("combobox", { name: "Ort, Linie oder Verbund" });
+  return { stand, onwahl, onsuche, feld };
+}
+
+async function tippe(feld, text) {
+  feld.focus();
+  await fireEvent.input(feld, { target: { value: text } });
+}
+
+const markiert = (feld) => document.getElementById(feld.getAttribute("aria-activedescendant"))?.querySelector("b").textContent;
+
+describe("Suche", () => {
+  it("öffnet die Liste erst mit Text und meldet jede Eingabe", async () => {
+    const { feld, onsuche } = zeige();
+    expect(feld.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await tippe(feld, "kobl");
+    expect(onsuche).toHaveBeenCalledWith("kobl");
+    expect(feld.getAttribute("aria-expanded")).toBe("true");
+    const liste = screen.getByRole("listbox");
+    expect(feld.getAttribute("aria-controls")).toBe(liste.id);
+    expect(screen.getAllByRole("option").map((o) => o.querySelector("b").textContent)).toEqual(["Koblenz Hbf", "Koblenz Stadtmitte", "RE 5", "RB 26"]);
+    expect(screen.getByRole("group", { name: "Linien" })).toBeTruthy();
+  });
+
+  it("bleibt zu, wenn es keine Vorschläge gibt", async () => {
+    const { feld } = zeige({ gruppen: [{ name: "Bahnhöfe", eintraege: [] }] });
+    await tippe(feld, "xyz");
+    expect(feld.getAttribute("aria-expanded")).toBe("false");
+    expect(feld.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  it("wandert mit den Pfeiltasten über die Gruppen und wählt mit Enter", async () => {
+    const { feld, onwahl, stand } = zeige();
+    await tippe(feld, "kobl");
+    expect(markiert(feld)).toBe("Koblenz Hbf");
+    await fireEvent.keyDown(feld, { key: "ArrowDown" });
+    await fireEvent.keyDown(feld, { key: "ArrowDown" });
+    expect(markiert(feld)).toBe("RE 5");
+    await fireEvent.keyDown(feld, { key: "ArrowDown" });
+    await fireEvent.keyDown(feld, { key: "ArrowUp" });
+    expect(markiert(feld)).toBe("RE 5");
+    expect(screen.getByRole("option", { selected: true }).querySelector("b").textContent).toBe("RE 5");
+    await fireEvent.keyDown(feld, { key: "Enter" });
+    expect(onwahl).toHaveBeenCalledTimes(1);
+    expect(onwahl).toHaveBeenCalledWith(gruppen[1].eintraege[0]);
+    expect(stand.wert).toBe("RE 5");
+    expect(feld.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("springt am Ende zum Anfang und vom Anfang ans Ende", async () => {
+    const { feld } = zeige();
+    await tippe(feld, "kobl");
+    await fireEvent.keyDown(feld, { key: "ArrowUp" });
+    expect(markiert(feld)).toBe("RB 26");
+    await fireEvent.keyDown(feld, { key: "ArrowDown" });
+    expect(markiert(feld)).toBe("Koblenz Hbf");
+  });
+
+  it("wählt mit einem Klick auf den Eintrag", async () => {
+    const { feld, onwahl, stand } = zeige();
+    await tippe(feld, "kobl");
+    await fireEvent.click(screen.getByText("Koblenz Stadtmitte"));
+    expect(onwahl).toHaveBeenCalledWith(gruppen[0].eintraege[1]);
+    expect(stand.wert).toBe("Koblenz Stadtmitte");
+  });
+
+  it("Escape schließt erst die Liste und leert beim zweiten Mal den Text", async () => {
+    const { feld, onwahl, onsuche, stand } = zeige();
+    await tippe(feld, "kobl");
+    await fireEvent.keyDown(feld, { key: "Escape" });
+    expect(feld.getAttribute("aria-expanded")).toBe("false");
+    expect(stand.wert).toBe("kobl");
+    await fireEvent.keyDown(feld, { key: "Escape" });
+    expect(stand.wert).toBe("");
+    expect(onsuche).toHaveBeenLastCalledWith("");
+    expect(onwahl).not.toHaveBeenCalled();
+  });
+
+  it("der Leeren-Knopf erscheint mit Text und leert das Feld", async () => {
+    const { feld, stand } = zeige();
+    expect(screen.queryByRole("button", { name: "Suche leeren" })).toBeNull();
+    await tippe(feld, "kobl");
+    await fireEvent.click(screen.getByRole("button", { name: "Suche leeren" }));
+    expect(stand.wert).toBe("");
+    expect(feld.value).toBe("");
+    expect(document.activeElement).toBe(feld);
+    expect(screen.queryByRole("button", { name: "Suche leeren" })).toBeNull();
+  });
+});

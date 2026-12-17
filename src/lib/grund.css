@@ -13,7 +13,7 @@
   /* Bedeutung: als Schrift und als Fläche */
   --gut: #1b7a4b; --zaeh: #8a5f00; --schlecht: #cf1820;
   --f-gut: #2f9a66; --f-zaeh: #e0a81a; --f-schlecht: #d8352c;
-  --fokus: #161616;
+  --fokus: #161616; --schleier: rgba(22, 22, 22, .32);
 
   /* Maße: alles Bedienbare ist gleich hoch, Abstände in Schritten von 8 */
   --h: 44px; --r: 22px; --r-ebene: 16px; --r-saeule: 3px;
@@ -32,7 +32,7 @@
   --linie: #303030; --linie-2: #4d4d4d;
   --gut: #5dd39a; --zaeh: #fbd41d; --schlecht: #ff6a5e;
   --f-gut: #4cc38a; --f-zaeh: #fbd41d; --f-schlecht: #ff6a5e;
-  --fokus: #fbd41d;
+  --fokus: #fbd41d; --schleier: rgba(0, 0, 0, .6);
   color-scheme: dark;
 }
 
@@ -43,7 +43,7 @@
     --linie: #303030; --linie-2: #4d4d4d;
     --gut: #5dd39a; --zaeh: #fbd41d; --schlecht: #ff6a5e;
     --f-gut: #4cc38a; --f-zaeh: #fbd41d; --f-schlecht: #ff6a5e;
-    --fokus: #fbd41d;
+    --fokus: #fbd41d; --schleier: rgba(0, 0, 0, .6);
     color-scheme: dark;
   }
 }

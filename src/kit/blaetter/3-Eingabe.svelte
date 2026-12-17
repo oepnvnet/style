@@ -1,0 +1,76 @@
+<script>
+  import Feld from "../../lib/Feld.svelte";
+  import Liste from "../../lib/Liste.svelte";
+  import Suche from "../../lib/Suche.svelte";
+
+  let von = $state("");
+  let ziel = $state("Koblentz");
+  let wann = $state("frueh");
+  let tag = $state("2026-12-16");
+
+  const zeiten = [
+    { wert: "frueh", name: "Werktags, 6 bis 9 Uhr" },
+    { wert: "spaet", name: "Werktags, 15 bis 19 Uhr" },
+    { wert: "wochenende", name: "Am Wochenende" },
+  ];
+
+  // Beispieldaten; `ueber` nennt Halte, über die eine Linie fährt, damit „kobl“ auch die RB 26 findet
+  const alle = [
+    { name: "Bahnhöfe", eintraege: [
+      { wert: "koblenz-hbf", name: "Koblenz Hbf", zusatz: "Rheinland-Pfalz" },
+      { wert: "koblenz-stadtmitte", name: "Koblenz Stadtmitte", zusatz: "Rheinland-Pfalz" },
+      { wert: "koeln-hbf", name: "Köln Hbf", zusatz: "Nordrhein-Westfalen" },
+    ] },
+    { name: "Linien", eintraege: [
+      { wert: "re-5", name: "RE 5", zusatz: "Wesel nach Koblenz" },
+      { wert: "rb-26", name: "RB 26", zusatz: "Köln nach Mainz", ueber: "Bonn Koblenz" },
+    ] },
+  ];
+
+  let text = $state("kobl");
+  let offen = $state(true);
+  let gewaehlt = $state(null);
+  const passt = (e, t) => [e.name, e.zusatz, e.ueber].join(" ").toLowerCase().includes(t.trim().toLowerCase());
+  const gruppen = $derived(alle.map((g) => ({ ...g, eintraege: g.eintraege.filter((e) => passt(e, text)) })).filter((g) => g.eintraege.length));
+</script>
+
+<h3>Felder</h3>
+<div class="zeile mit-name"><span class="was">Feld</span><div class="probe">
+  <div class="felder">
+    <Feld name="Von" platzhalter="Bahnhof oder Haltestelle" bind:wert={von} />
+    <Feld name="Von" wert="Köln Hbf" />
+    <Feld name="Von" wert="Köln Hbf" symbol="suche" />
+  </div>
+</div></div>
+<div class="zeile mit-name"><span class="was">Fehler und gesperrt</span><div class="probe">
+  <div class="felder">
+    <Feld name="Nach" bind:wert={ziel} fehler={ziel === "Koblentz" ? "Diesen Halt kenne ich nicht. Wähle einen Vorschlag aus der Liste." : ""} />
+    <Feld name="Wann" wert="Werktags, 6 bis 9 Uhr" disabled />
+  </div>
+</div></div>
+<div class="zeile mit-name"><span class="was">Liste und Datum</span><div class="probe">
+  <div class="felder">
+    <Liste name="Wann" optionen={zeiten} bind:wert={wann} />
+    <Feld name="Tag" type="date" symbol="kalender" bind:wert={tag} />
+    <Liste name="Wann" optionen={zeiten} wert="frueh" disabled />
+  </div>
+</div></div>
+
+<h3>Suche</h3>
+<div class="zeile"><span class="was">Suche mit Vorschlägen</span><div class="probe">
+  <div class="suche">
+    <Suche name="Ort, Linie oder Verbund" platzhalter="Ort, Linie oder Verbund" bind:wert={text} bind:offen {gruppen}
+      onwahl={(e) => (gewaehlt = e)} onsuche={() => (gewaehlt = null)} />
+    {#if gewaehlt}<p class="zu">Gewählt: {gewaehlt.name}</p>{/if}
+  </div>
+</div></div>
+
+<style>
+  /* Grundlinie der Beschriftung links auf die Grundlinie des Feldnamens */
+  @media (min-width: 641px) { .mit-name > .was { padding-top: 1.5px; } }
+  .felder { display: grid; grid-template-columns: repeat(3, 240px); gap: var(--a-4); align-items: start; }
+  .suche { width: 100%; max-width: 384px; min-height: 288px; }
+  .suche .zu { margin: var(--a-3) 0 0 var(--a-4); }
+  @media (max-width: 900px) { .felder { grid-template-columns: repeat(2, 240px); } }
+  @media (max-width: 640px) { .felder { grid-template-columns: minmax(0, 1fr); width: 100%; } }
+</style>

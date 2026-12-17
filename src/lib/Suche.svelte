@@ -1,0 +1,142 @@
+<script>
+  import Symbol from "./Symbol.svelte";
+  import Knopf from "./Knopf.svelte";
+
+  /**
+   * Suchfeld mit Vorschlägen. wert: der Text, mit bind:wert gebunden. name: Name für Vorleser.
+   * gruppen: [{ name, eintraege: [{ wert, name, zusatz }] }]. onsuche(text) kommt bei jeder Eingabe,
+   * onwahl(eintrag) bei der Wahl mit Klick oder Enter. offen: ob die Liste offen ist, mit bind:offen lesbar.
+   * Pfeiltasten wandern über alle Gruppen, Escape schließt erst die Liste und leert beim zweiten Mal den Text.
+   */
+  let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], onwahl, onsuche, offen = $bindable(false), ...rest } = $props();
+
+  const id = $props.id();
+  let feld;
+  let aktiv = $state(0);
+
+  const eintraege = $derived(gruppen.flatMap((g) => g.eintraege));
+  const zeigt = $derived(offen && wert.length > 0 && eintraege.length > 0);
+  const index = $derived(Math.min(aktiv, eintraege.length - 1));
+  // Fortlaufende Nummer je Eintrag über alle Gruppen hinweg
+  const nummern = $derived(gruppen.map((_, g) => gruppen.slice(0, g).reduce((n, x) => n + x.eintraege.length, 0)));
+
+  function eingabe() {
+    offen = true;
+    aktiv = 0;
+    onsuche?.(wert);
+  }
+
+  function waehle(eintrag) {
+    wert = eintrag.name;
+    offen = false;
+    onwahl?.(eintrag);
+  }
+
+  function leere() {
+    wert = "";
+    offen = false;
+    aktiv = 0;
+    onsuche?.("");
+    feld.focus();
+  }
+
+  function taste(e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!eintraege.length) return;
+      e.preventDefault();
+      if (!zeigt) { offen = true; return; }
+      const schritt = e.key === "ArrowDown" ? 1 : -1;
+      aktiv = (index + schritt + eintraege.length) % eintraege.length;
+    } else if (e.key === "Enter") {
+      if (!zeigt || index < 0) return;
+      e.preventDefault();
+      waehle(eintraege[index]);
+    } else if (e.key === "Escape") {
+      if (zeigt) offen = false;
+      else if (wert) leere();
+      else return;
+      e.preventDefault();
+    }
+  }
+
+  // Ein Klick in die Form, aber neben das Feld, setzt den Fokus ins Feld
+  function zumFeld(e) {
+    if (e.target === feld || e.target.closest("button")) return;
+    e.preventDefault();
+    feld.focus();
+  }
+</script>
+
+<div class="suche">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="eingabe" onpointerdown={zumFeld}>
+    <Symbol name="suche" />
+    <input
+      bind:this={feld}
+      bind:value={wert}
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder={platzhalter}
+      aria-label={name}
+      aria-autocomplete="list"
+      aria-expanded={zeigt}
+      aria-controls="{id}-liste"
+      aria-activedescendant={zeigt && index >= 0 ? `${id}-${index}` : undefined}
+      oninput={eingabe}
+      onkeydown={taste}
+      onblur={() => (offen = false)}
+      {...rest}
+    />
+    {#if wert}
+      <span class="leeren"><Knopf art="text" symbol="zu" aria-label="Suche leeren" onclick={leere} /></span>
+    {/if}
+  </div>
+
+  <!-- Ein Druck auf die Liste nimmt dem Feld nicht den Fokus, sonst schlösse sie sich vor dem Klick -->
+  <div class="vorschlaege" id="{id}-liste" role="listbox" tabindex="-1" aria-label={name} hidden={!zeigt} onpointerdown={(e) => e.preventDefault()}>
+    {#each gruppen as gruppe, g}
+      {#if gruppe.eintraege.length}
+        <div role="group" aria-labelledby="{id}-g{g}">
+          <div class="gruppe" id="{id}-g{g}">{gruppe.name}</div>
+          {#each gruppe.eintraege as eintrag, e}
+            {@const i = nummern[g] + e}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <div class="eintrag" class:an={i === index} id="{id}-{i}" role="option" tabindex="-1" aria-selected={i === index}
+              onclick={() => waehle(eintrag)} onpointermove={() => (aktiv = i)}>
+              <b>{eintrag.name}</b>{#if eintrag.zusatz}<span>{eintrag.zusatz}</span>{/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
+    {/each}
+  </div>
+</div>
+
+<style>
+  .suche { position: relative; min-width: 0; }
+
+  .eingabe { height: var(--h); display: flex; align-items: center; gap: var(--a-2); padding: 0 var(--a-4); border-radius: var(--r);
+    background: var(--grund); color: var(--tinte-2); box-shadow: inset 0 0 0 1px var(--linie-2); cursor: text; transition: box-shadow .12s; }
+  .eingabe:focus-within { box-shadow: inset 0 0 0 2px var(--tinte); }
+
+  input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: none; appearance: none;
+    font-size: var(--t-text); font-weight: 500; color: var(--tinte); }
+  input::placeholder { color: var(--tinte-3); font-weight: 400; opacity: 1; }
+  input::-webkit-search-cancel-button { display: none; }
+
+  /* Der Leeren-Knopf ist 32 breit; so steht sein Symbol 16 vom Rand wie jedes andere */
+  .leeren { display: contents; }
+  .leeren :global(.knopf) { margin-right: -6px; color: var(--tinte-2); }
+  .leeren :global(.knopf:hover) { color: var(--tinte); }
+
+  .vorschlaege { position: absolute; z-index: 20; top: calc(100% + var(--a-2)); left: 0; right: 0; padding: var(--a-2);
+    background: var(--grund); border-radius: var(--r-ebene); box-shadow: 0 0 0 1px var(--linie-2); max-height: min(60vh, 420px); overflow-y: auto; }
+
+  .gruppe { padding: var(--a-2) 10px var(--a-1); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--tinte-2); }
+  .eintrag { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a-3); padding: var(--a-2) 10px; border-radius: 10px; cursor: pointer; line-height: 22px; }
+  .eintrag.an { background: var(--flaeche); }
+  .eintrag b { font-weight: 600; min-width: 0; }
+  .eintrag span { flex: none; font-size: var(--t-klein); color: var(--tinte-2); text-align: right; }
+</style>
