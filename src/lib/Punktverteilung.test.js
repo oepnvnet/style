@@ -39,7 +39,7 @@ describe("Punktverteilung", () => {
   });
 
   it("setzt die Punkte auf der Achse nach ihrem Anteil", () => {
-    const { lage } = verteilung();
+    const { lage } = verteilung({ von: 78, bis: 98 });
     expect(lage("Trier")[0]).toBeCloseTo(8 + (2 / 20) * 624);
     expect(lage("Berlin")[0]).toBeCloseTo(8 + (14 / 20) * 624);
     expect(lage("Trier")[0]).toBeLessThan(lage("Köln")[0]);
@@ -58,5 +58,50 @@ describe("Punktverteilung", () => {
     expect(onwahl).toHaveBeenLastCalledWith(ORTE[1]);
     await fireEvent.keyDown(koeln, { key: "Enter" });
     expect(onwahl).toHaveBeenCalledTimes(2);
+  });
+
+  it("leitet die Achse aus den Daten ab und rundet auf Marken", () => {
+    const { container, lage } = verteilung();
+    expect([...container.querySelectorAll("text")].map((t) => t.textContent)).toEqual([p(80), p(85), p(90), p(95)]);
+    expect(lage("Trier")[0]).toBeCloseTo(8);
+    expect(lage("Berlin")[0]).toBeCloseTo(8 + (12 / 15) * 624);
+  });
+
+  it("zieht die Achse bis zu einem Ort weit unten, ohne Punkte neben die Achse zu setzen", () => {
+    const orte = [...ORTE, { name: "Ulm", anteil: 41, gewicht: 1 }, { name: "Jena", anteil: 95, gewicht: 1 }];
+    const { container, lage } = verteilung({ orte });
+    expect([...container.querySelectorAll("text")].map((t) => t.textContent)).toEqual([p(40), p(60), p(80), p(100)]);
+    for (const { name } of orte) {
+      expect(lage(name)[0]).toBeGreaterThanOrEqual(8);
+      expect(lage(name)[0]).toBeLessThanOrEqual(632);
+    }
+    // Ulm sitzt höchstens einen Prozentpunkt neben 41 %, im Stapel von zwei Prozent
+    expect(Math.abs(lage("Ulm")[0] - (8 + (1 / 60) * 624))).toBeLessThanOrEqual(624 / 60 + 0.01);
+    // Auf der weiten Achse teilen sich nahe Orte einen Stapel, statt sich zu überdecken
+    const punkte = [...container.querySelectorAll(".punkt")].map((c) => [+c.getAttribute("cx"), +c.getAttribute("cy")]);
+    for (const [ax, ay] of punkte) for (const [bx, by] of punkte) if (ay === by && ax !== bx) expect(Math.abs(ax - bx)).toBeGreaterThanOrEqual(13);
+  });
+
+  it("setzt an beide Enden einer abgeleiteten Achse eine Marke", () => {
+    const { container } = verteilung({ orte: [{ name: "Ulm", anteil: 79 }, { name: "Jena", anteil: 97 }] });
+    expect([...container.querySelectorAll("text")].map((t) => t.textContent)).toEqual([p(75), p(80), p(85), p(90), p(95), p(100)]);
+  });
+
+  it("hält die Achse mindestens 10 Prozentpunkte weit", () => {
+    const { container } = verteilung({ orte: [{ name: "Ulm", anteil: 90.4 }, { name: "Jena", anteil: 91 }] });
+    const marken = [...container.querySelectorAll("text")].map((t) => parseInt(t.textContent));
+    expect(marken.at(-1) - marken[0]).toBeGreaterThanOrEqual(10);
+    expect(marken[0]).toBeLessThanOrEqual(90);
+    expect(marken.at(-1)).toBeGreaterThanOrEqual(91);
+  });
+
+  it("setzt bei vorgegebener Achse einen Ort außerhalb als Ring an den Rand", () => {
+    const orte = [...ORTE, { name: "Ulm", anteil: 41, gewicht: 1 }];
+    const { container, punkt, lage } = verteilung({ orte, von: 80, bis: 95 });
+    expect([...container.querySelectorAll("text")].map((t) => t.textContent)).toEqual([p(80), p(85), p(90), p(95)]);
+    expect(lage("Ulm")[0]).toBeCloseTo(8);
+    expect(punkt("Ulm").classList.contains("draussen")).toBe(true);
+    expect(punkt("Trier").classList.contains("draussen")).toBe(false);
+    expect(within(container).getByRole("button", { name: `Ulm: ${p(41)} pünktlich` })).not.toBeNull();
   });
 });

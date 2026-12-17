@@ -26,6 +26,9 @@
     "Gießen": [8.67, 50.58, 1], "Lüneburg": [10.41, 53.25, 1],
   }).map(([name, [lon, lat, gewicht]]) => ({ name, lon, lat, gewicht, anteil: wert(name) }));
 
+  // Ulm mit einem schlechten Tag: die Achse reicht dann bis 40 %
+  const MIT_ULM = ORTE.map((o) => (o.name === "Ulm" ? { ...o, anteil: 41 } : o));
+
   const TAG = [.14, .1, .08, .1, .16, .3, .5, .72, .62, .42, .36, .34, .4, .46, .44, .56, .78, 1, .84, .58, .42, .32, .24, .18];
   const WERTE = TAG.map((last) => ({ anteil: Math.round(98 - last * 19), last }));
 
@@ -98,6 +101,8 @@
 <h3>Orte</h3>
 <div class="zeile"><span class="was">Karte</span><div class="probe karte"><Deutschlandkarte orte={ORTE} gewaehlt={ort} onwahl={(o) => (ort = o.name)} /></div></div>
 <div class="zeile"><span class="was">Punkte nach Anteil</span><div class="probe breit"><Punktverteilung orte={ORTE} onwahl={(o) => (ort = o.name)} /></div></div>
+<div class="zeile"><span class="was">Ein Ort weit unten</span><div class="probe breit"><Punktverteilung orte={MIT_ULM} onwahl={(o) => (ort = o.name)} /></div></div>
+<div class="zeile"><span class="was">Feste Achse 80 bis 95 %, Ulm am Rand</span><div class="probe breit"><Punktverteilung orte={MIT_ULM} von={80} bis={95} onwahl={(o) => (ort = o.name)} /></div></div>
 
 <style>
   .fahrten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-2) var(--a-6); }
