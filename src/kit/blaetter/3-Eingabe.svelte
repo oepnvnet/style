@@ -2,11 +2,16 @@
   import Feld from "../../lib/Feld.svelte";
   import Liste from "../../lib/Liste.svelte";
   import Suche from "../../lib/Suche.svelte";
+  import Datumswahl from "../../lib/Datumswahl.svelte";
 
   let von = $state("");
   let ziel = $state("Koblentz");
   let wann = $state("frueh");
   let tag = $state("2026-12-16");
+  let tagVon = $state("2026-12-01");
+  let tagBis = $state("2026-12-16");
+  // Die Aufzeichnung beginnt am 6. Oktober 2026; zum Zeigen fehlt ein Tag ohne Daten
+  const mitDaten = (t) => t !== "2026-11-29";
 
   const zeiten = [
     { wert: "frueh", name: "Werktags, 6 bis 9 Uhr" },
@@ -48,11 +53,18 @@
     <Feld name="Wann" wert="Werktags, 6 bis 9 Uhr" disabled />
   </div>
 </div></div>
-<div class="zeile mit-name"><span class="was">Liste und Datum</span><div class="probe">
+<div class="zeile mit-name"><span class="was">Liste</span><div class="probe">
   <div class="felder">
     <Liste name="Wann" optionen={zeiten} bind:wert={wann} />
-    <Feld name="Tag" type="date" symbol="kalender" bind:wert={tag} />
     <Liste name="Wann" optionen={zeiten} wert="frueh" disabled />
+  </div>
+</div></div>
+
+<h3>Datum</h3>
+<div class="zeile mit-name"><span class="was">Datumswahl</span><div class="probe">
+  <div class="felder">
+    <Datumswahl name="Tag" bind:wert={tag} min="2026-10-06" max="2026-12-17" moeglich={mitDaten} />
+    <div class="breit"><Datumswahl name="Zeitraum" bereich bind:von={tagVon} bind:bis={tagBis} min="2026-10-06" max="2026-12-17" moeglich={mitDaten} /></div>
   </div>
 </div></div>
 
@@ -69,6 +81,8 @@
   /* Grundlinie der Beschriftung links auf die Grundlinie des Feldnamens */
   @media (min-width: 641px) { .mit-name > .was { padding-top: 1.5px; } }
   .felder { display: grid; grid-template-columns: repeat(3, 240px); gap: var(--a-4); align-items: start; }
+  .breit { grid-column: span 2; max-width: 296px; }
+  @media (max-width: 640px) { .breit { grid-column: auto; max-width: none; } }
   .suche { width: 100%; max-width: 384px; min-height: 288px; }
   .suche .zu { margin: var(--a-3) 0 0 var(--a-4); }
   @media (max-width: 900px) { .felder { grid-template-columns: repeat(2, 240px); } }
