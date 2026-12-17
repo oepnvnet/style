@@ -48,7 +48,7 @@
   </div>
 </div></div>
 <div class="zeile mit-name"><span class="was">Fehler und gesperrt</span><div class="probe">
-  <div class="felder">
+  <div class="felder mit-fehler">
     <Feld name="Nach" bind:wert={ziel} fehler={ziel === "Koblentz" ? "Diesen Halt kenne ich nicht. Wähle einen Vorschlag aus der Liste." : ""} />
     <Feld name="Wann" wert="Werktags, 6 bis 9 Uhr" disabled />
   </div>
@@ -81,6 +81,7 @@
   /* Grundlinie der Beschriftung links auf die Grundlinie des Feldnamens */
   @media (min-width: 641px) { .mit-name > .was { padding-top: 1.5px; } }
   .felder { display: grid; grid-template-columns: repeat(3, 240px); gap: var(--a-4); align-items: start; }
+  .mit-fehler { padding-bottom: var(--a-6); }
   .breit { grid-column: span 2; max-width: 296px; }
   @media (max-width: 640px) { .breit { grid-column: auto; max-width: none; } }
   .suche { width: 100%; max-width: 384px; min-height: 288px; }
