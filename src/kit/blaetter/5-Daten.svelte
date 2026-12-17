@@ -80,7 +80,7 @@
 
 <h3>Anteile</h3>
 <div class="zeile"><span class="was">Zehn Punkte</span><div class="probe hoch"><ZehnPunkte von={9} /><ZehnPunkte von={7} /><ZehnPunkte von={4} /></div></div>
-<div class="zeile"><span class="was">Band mit Schlüssel</span><div class="probe breit"><Band teile={TEILE} /></div></div>
+<div class="zeile"><span class="was">Band: Teile eines Ganzen</span><div class="probe breit"><Band teile={TEILE} /></div></div>
 <div class="zeile"><span class="was">Zustand</span><div class="probe"><Zustand stufe="gut">in Betrieb</Zustand><Zustand stufe="zaeh">zeitweise</Zustand><Zustand stufe="schlecht">außer Betrieb</Zustand></div></div>
 
 <h3>Tagesverlauf</h3>

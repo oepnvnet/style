@@ -2,34 +2,35 @@
   import { prozent } from "./stufe.js";
 
   /**
-   * Ein Ganzes in Teilen als ein Band, darunter der Schlüssel.
-   * teile: [{ name, anteil, stufe }], anteil in Prozent, stufe "gut", "zaeh", "schlecht" oder "neutral" (Vorgabe).
+   * Ein Ganzes in Teilen, je Teil eine Zeile: Name, Balken von 0 bis 100 % und Anteil. Name und Zahl stehen beim Balken,
+   * es braucht keinen Schlüssel.
+   * teile: [{ name, anteil, stufe }], anteil in Prozent, stufe "gut", "zaeh", "schlecht" oder "neutral" (Vorgabe) färbt den Balken.
    */
   let { teile = [], ...rest } = $props();
 
   const FARBE = { gut: "var(--f-gut)", zaeh: "var(--f-zaeh)", schlecht: "var(--f-schlecht)", neutral: "var(--tinte-2)" };
 
   const zeilen = $derived(teile.map((t) => ({ ...t, stufe: t.stufe ?? "neutral", wert: prozent(t.anteil, 1) })));
-  const vorgelesen = $derived(zeilen.map((t) => `${t.name} ${t.wert}`).join(", "));
 </script>
 
-<div class="band-mit-schluessel" {...rest}>
-  <div class="band" role="img" aria-label={vorgelesen}>
-    {#each zeilen as t}<i data-stufe={t.stufe} style:--f={FARBE[t.stufe]} style:flex-grow={t.anteil}></i>{/each}
-  </div>
-  <div class="schluessel" aria-hidden="true">
-    {#each zeilen as t}<span style:--f={FARBE[t.stufe]}>{t.name}<b>{t.wert}</b></span>{/each}
-  </div>
-</div>
+<ul class="band" {...rest}>
+  {#each zeilen as t}
+    <li>
+      <span class="name">{t.name}</span>
+      <span class="bahn" aria-hidden="true"><i data-stufe={t.stufe} style:--f={FARBE[t.stufe]} style:width="{Math.max(0, Math.min(100, t.anteil))}%"></i></span>
+      <b>{t.wert}</b>
+    </li>
+  {/each}
+</ul>
 
 <style>
-  .band-mit-schluessel { width: 100%; }
-  .band { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; }
+  .band { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: max-content minmax(48px, 1fr) max-content;
+    column-gap: var(--a-3); font-variant-numeric: tabular-nums; }
+  /* Jede Zeile nimmt die Spalten des Ganzen, so stehen alle Balken bündig */
+  li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; height: 32px; }
+  .name { color: var(--tinte-2); white-space: nowrap; }
+  .bahn { display: block; height: 8px; }
   /* Winzige Teile bleiben sichtbar */
-  .band i { flex: 0 0 0; min-width: var(--a-1); background: var(--f); }
-
-  .schluessel { display: flex; flex-wrap: wrap; gap: var(--a-1) var(--a-5); margin-top: var(--a-3); font-size: var(--t-klein); color: var(--tinte-2); font-variant-numeric: tabular-nums; }
-  .schluessel span { white-space: nowrap; }
-  .schluessel span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: var(--a-2); background: var(--f); }
-  .schluessel b { color: var(--tinte); font-weight: 600; margin-left: var(--a-1); }
+  .bahn i { display: block; height: 100%; min-width: var(--a-1); border-radius: 4px; background: var(--f); }
+  b { font-weight: 600; text-align: right; }
 </style>
