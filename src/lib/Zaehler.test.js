@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import Zaehler from "./Zaehler.svelte";
-import { drehung, naechster } from "./zaehler.js";
+import { drehung, naechster, rolle, verwischung } from "./zaehler.js";
 
 afterEach(cleanup);
 
@@ -64,3 +64,23 @@ describe("Zaehler", () => {
     expect(container.querySelector(".ziffern").getAttribute("aria-hidden")).toBe("true");
   });
 });
+
+describe("rollende Ziffer", () => {
+  it("rollt vorwärts über die 0 und kommt an, ohne je zurückzugehen", () => {
+    let lage = 9, schritte = 0;
+    const gesehen = [];
+    while (lage !== 0 && schritte++ < 200) { lage = rolle(lage, 0, 1 / 60, 0.12).lage; gesehen.push(lage); }
+    expect(lage).toBe(0);
+    // erst über 9,x, dann 0: kein Wert zwischen 1 und 8 dazwischen
+    expect(gesehen.every((x) => x >= 9 || x === 0)).toBe(true);
+    expect(schritte).toBeLessThan(80); // gut eine Sekunde bei 60 Bildern
+  });
+
+  it("verwischt, solange sie rollt, und steht scharf, wenn sie angekommen ist", () => {
+    const { tempo } = rolle(3, 4, 1 / 60, 0.12);
+    expect(verwischung(tempo, 10)).toBeGreaterThan(5);
+    expect(verwischung(rolle(4, 4, 1 / 60, 0.12).tempo, 10)).toBe(0);
+    expect(verwischung(700, 10)).toBe(10);
+  });
+});
+

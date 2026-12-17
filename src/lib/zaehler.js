@@ -37,5 +37,20 @@ export function drehung(v, stellen) {
   });
 }
 
+/**
+ * Ein Schritt einer rollenden Ziffer: von `alt` (0 bis unter 10) vorwärts zu `ziel`, nie zurück; liegt das Ziel
+ * darunter, geht der Weg über die 0. Nach dt Sekunden ist der Weg zum Anteil 1 − e^(−dt/tau) geschafft.
+ * Ergebnis: { lage, tempo } mit tempo in Ziffern je Sekunde.
+ */
+export function rolle(alt, ziel, dt, tau) {
+  const weg = (((ziel - alt) % 10) + 10) % 10;
+  if (!(dt > 0)) return { lage: ziel, tempo: 0 };
+  const schritt = weg < 0.002 ? weg : weg * (1 - Math.exp(-dt / tau));
+  return { lage: (alt + schritt) % 10, tempo: schritt / dt };
+}
+
+/** Senkrechte Unschärfe in Pixeln für ein Band, das tempo Ziffern je Sekunde dreht: ab 6 je Sekunde die volle `grenze`. */
+export const verwischung = (tempo, grenze) => grenze * Math.min(1, Math.max(0, tempo) / 6);
+
 /** 4.234.651.177 */
 export const lesbar = (v) => Math.floor(Math.max(0, v)).toLocaleString("de-DE");
