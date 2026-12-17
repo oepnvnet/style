@@ -30,6 +30,18 @@ describe("passend", () => {
 });
 
 describe("Kopf", () => {
+  it("lässt mit suche={false} Suchfeld und Suchknopf weg, „/“ springt nirgendwohin", async () => {
+    render(Kopf, { eintraege: SEITEN, aktuell: "zahlen", suche: false });
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Suchen" })).toBeNull();
+    await fireEvent.keyDown(window, { key: "/" });
+    expect(document.activeElement).toBe(document.body);
+    // Wechsel hell/dunkel und die Seiten bleiben
+    expect(screen.getAllByRole("button", { name: /anzeigen/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Zahlen" }).length).toBeGreaterThan(0);
+  });
+
   it("zeigt die Seiten aus der Angabe und markiert die aktuelle", () => {
     render(Kopf, { eintraege: SEITEN, mehr: MEHR, aktuell: "reise" });
     const leiste = screen.getAllByRole("navigation", { name: "Seiten" })[0];

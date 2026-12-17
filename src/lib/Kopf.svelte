@@ -17,10 +17,11 @@
    * auf jeder Seite in die Suche. knoepfe: Snippet mit Rundknöpfen vor dem Wechsel hell/dunkel. onmodus(modus) nach
    * jedem Wechsel; der Kopf setzt data-modus am html-Element und merkt sich die Wahl (localStorage „modus“).
    * Auf dem Telefon: Zeichen, Suche, Menü; das Menü ist ein Blatt über die ganze Höhe mit allen Einträgen.
+   * suche: false lässt die Suche weg, für Seiten ohne etwas zu suchen (etwa die Statusseite); „/“ tut dann nichts.
    */
   let {
     eintraege = [], mehr = [], aktuell, start = "/", gruppen = [], hinweis = "", platzhalter = "Halt, Ort, Linie oder Zug",
-    onsuche, onwahl, knoepfe, onmodus, name = "Seiten",
+    onsuche, onwahl, knoepfe, onmodus, name = "Seiten", suche = true,
   } = $props();
 
   const id = $props.id();
@@ -110,7 +111,7 @@
 
   // „/“ springt in die Suche, außer man tippt gerade
   function taste(e) {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!suche || e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
     if (t?.closest?.("input, textarea, select, [contenteditable='true']")) return;
     e.preventDefault();
@@ -141,6 +142,7 @@
       <span class="eintrag mehr"><span data-name="Mehr">Mehr</span><span class="pfeil"><Symbol name="unten" groesse="klein" /></span></span>
     </div>
 
+    {#if suche}
     <div class="platz" bind:this={platz}>
       <span class="sucheKnopf" bind:this={sucheKnopf}><Rundknopf symbol="suche" titel="Suchen" aria-expanded={sucheOffen} onclick={oeffneSuche} /></span>
     </div>
@@ -150,6 +152,7 @@
       <Suche bind:wert={text} bind:offen={listeOffen} name="Suche" {platzhalter} {gruppen} {hinweis} {onsuche} onwahl={gewaehlt} />
       <span class="zu"><Rundknopf symbol="zu" titel="Suche schließen" onclick={() => schliesseSuche()} /></span>
     </div>
+    {/if}
 
     <div class="knoepfe">
       {@render knoepfe?.()}
