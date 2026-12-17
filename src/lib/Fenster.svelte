@@ -1,6 +1,7 @@
 <script>
   /**
    * Fenster über der Seite, gebaut auf <dialog>: Der Browser hält den Fokus darin und schließt es mit Escape.
+   * Auf dem Telefon (bis 640 Pixel breit) kommt es als Blatt von unten, wie Liste und Datumswahl.
    * offen: mit bind:offen gebunden; Escape und ein Klick neben das Fenster setzen es auf false.
    * titel: Überschrift. children: der Inhalt. knoepfe: Knöpfe unten rechts, der Hauptknopf zuletzt.
    * onzu: kommt, sobald das Fenster zugeht.
@@ -50,4 +51,16 @@
   h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; margin-bottom: var(--a-2); }
   .inhalt { display: grid; gap: var(--a-4); }
   .knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--a-2); margin-top: var(--a-5); }
+
+  /* Auf dem Telefon ein Blatt von unten über die ganze Breite, wie die Ebene von Liste und Datumswahl */
+  @media (max-width: 640px) {
+    .fenster { width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; border-radius: var(--r-ebene) var(--r-ebene) 0 0;
+      box-shadow: none; overscroll-behavior: contain; }
+    .fenster[open] { animation: blatt .2s cubic-bezier(.2, 0, 0, 1); }
+    .fenster[open]::backdrop { animation: schleier .16s ease-out; }
+    .innen { padding: var(--a-5) var(--a-4) calc(var(--a-4) + env(safe-area-inset-bottom)); }
+  }
+  @keyframes blatt { from { transform: translateY(24px); opacity: 0; } }
+  @keyframes schleier { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .fenster[open], .fenster[open]::backdrop { animation: none; } }
 </style>
