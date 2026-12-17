@@ -9,6 +9,13 @@ const fahrt = (props) => {
 };
 
 describe("Fahrt", () => {
+  it("steht einzeilig in einer Reihe mit dem Zustand am Ende", () => {
+    const { container } = render(Fahrt, { props: { minute: "07", linie: "RE5", ziel: "Hildesheim Hauptbahnhof", gleis: "4", verspaetung: 3, einzeilig: true } });
+    const el = container.querySelector(".fahrt");
+    expect(el.classList.contains("einzeilig")).toBe(true);
+    expect([...el.children].map((k) => k.textContent.trim())).toEqual(["07", "RE5", "Hildesheim Hauptbahnhof", "Gleis 4, 3 Minuten später"]);
+  });
+
   it("zeigt Minute, Linie und Ziel", () => {
     const { el } = fahrt({ gleis: "5" });
     expect(el.querySelector(".minute").textContent).toBe("02");

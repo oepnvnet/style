@@ -5,8 +5,10 @@
    * verspaetung in Minuten aus der Echtzeit, 0 heißt pünktlich. Ohne verspaetung (null) gab es keine Echtzeit:
    * dann steht „ohne Echtzeit“ da, leise und mit leerem Ring statt Punkt, denn ob die Fahrt pünktlich war, weiß niemand.
    * ausfall: die Fahrt fiel aus. Die Zeile darunter setzt der Baustein selbst zusammen.
+   * einzeilig: alles in einer Zeile (Minute, Linie, Ziel, rechts Gleis und Verspätung), für eine Tafel in einer Spalte,
+   * die man in einem Zug von links nach rechts liest; das Ziel bekommt den ganzen übrigen Platz.
    */
-  let { minute, linie, ziel, gleis = "", neuesGleis = "", verspaetung = null, ausfall = false, ...rest } = $props();
+  let { minute, linie, ziel, gleis = "", neuesGleis = "", verspaetung = null, ausfall = false, einzeilig = false, ...rest } = $props();
 
   const zustand = $derived.by(() => {
     if (ausfall) return { text: "fiel aus", stufe: "schlecht" };
@@ -18,7 +20,7 @@
   });
 </script>
 
-<div class="fahrt" class:aus={ausfall} {...rest}>
+<div class="fahrt" class:aus={ausfall} class:einzeilig {...rest}>
   <span class="minute">{minute}</span>
   <b class="linie">{linie}</b>
   <b class="ziel" title={ziel}>{ziel}</b>
@@ -40,4 +42,9 @@
   .ohne { color: var(--tinte-2); }
   .ohne .punkt { background: none; border: 1.5px solid var(--linie-2); }
   .aus .minute, .aus b { text-decoration: line-through; color: var(--tinte-2); }
+
+  /* Eine Zeile: Minute, Linie, Ziel so breit wie Platz ist, rechts Gleis und Zustand */
+  .einzeilig { grid-template-columns: 32px 88px minmax(0, 1fr) auto; grid-template-rows: 32px; column-gap: var(--a-3); }
+  .einzeilig b, .einzeilig .minute { line-height: 32px; }
+  .einzeilig small { grid-column: auto; line-height: 32px; text-align: right; }
 </style>
