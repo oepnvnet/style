@@ -8,6 +8,9 @@
   import Deutschlandkarte from "../../lib/Deutschlandkarte.svelte";
   import Rangliste from "../../lib/Rangliste.svelte";
   import Zaehler from "../../lib/Zaehler.svelte";
+  import Balkenliste from "../../lib/Balkenliste.svelte";
+  import Verlauf from "../../lib/Verlauf.svelte";
+  import Kreuztabelle from "../../lib/Kreuztabelle.svelte";
 
   // Der Zähler wie auf der Seite Zahlen: ein Stand vom Server, danach läuft er mit der Rate weiter
   const aufnahme = { wert: 4234651177, rate: 253, zeit: Date.now() };
@@ -42,6 +45,19 @@
   const ACHTZIG = [...MIT_ULM, ...["Erlangen", "Darmstadt", "Bamberg", "Bayreuth", "Landshut", "Hildesheim", "Gera", "Zwickau"].map((name) => ({ name }))]
     .map((o) => ({ name: o.name, anteil: o.name === "Ulm" ? 41.2 : wert(o.name) + zehntel(o.name) }));
   let vergleich = $state("Stuttgart");
+
+  // Für Balkenliste, Verlauf und Kreuztabelle: Minuten je Linie, 60 Tage, Stunde × Wochentag
+  const LINIEN = ["RE 1", "RE 4", "RB 33", "S 6", "S 11", "RE 42", "RB 48", "S 1", "RE 13", "RB 27", "S 68"].map((name, i) => ({ name, wert: Math.round((7.4 - i * 0.6 + (i % 3) * 0.4) * 10) / 10 }));
+  const minuten = (w) => `${w.toLocaleString("de-DE", { maximumFractionDigits: 1 })} min`;
+  const SECHZIG = Array.from({ length: 60 }, (_, i) => {
+    const zeit = new Date(Date.UTC(2026, 9, 19 + i)).toISOString().slice(0, 10);
+    const wt = new Date(zeit).getUTCDay();
+    return { zeit, wert: i === 37 ? null : Math.round((93 - (wt === 5 ? 5 : 0) - (i % 7) * 0.6 - (i === 44 ? 14 : 0)) * 10) / 10, blass: wt === 0 };
+  });
+  const VIERUNDZWANZIG = Array.from({ length: 24 }, (_, i) => ({ zeit: `2026-12-${i < 10 ? 16 : 17} ${String((14 + i) % 24).padStart(2, "0")}`, wert: Math.round((2 + Math.sin(i / 3) * 1.6 + (i === 4 ? 3 : 0)) * 10) / 10 }));
+  const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+  const STUNDEN = [6, 7, 8, 9, 16, 17, 18].map((h) => `${h} Uhr`);
+  const KREUZ = STUNDEN.map((_, z) => WOCHENTAGE.map((_, s) => (s === 6 && z === 0 ? null : { wert: 95 - z * 1.3 - (s === 4 ? 6 : 0) - (z === 5 ? 8 : 0) + (s > 4 ? 4 : 0) })));
 
   const TAG = [.14, .1, .08, .1, .16, .3, .5, .72, .62, .42, .36, .34, .4, .46, .44, .56, .78, 1, .84, .58, .42, .32, .24, .18];
   // Je voller die Stunde, desto weniger pünktlich
@@ -131,6 +147,13 @@
 <h3>Orte vergleichen</h3>
 <div class="zeile" id="rangliste"><span class="was">Rangliste, ein Ort gewählt</span><div class="probe breit"><Rangliste orte={ACHTZIG} gewaehlt={vergleich} onwahl={(o) => (vergleich = o.name)} /></div></div>
 <div class="zeile" id="rangliste-kurz"><span class="was">Wenige Orte, ohne Wahl</span><div class="probe breit"><Rangliste orte={ACHTZIG.slice(0, 5)} /></div></div>
+
+<h3>Werte</h3>
+<div class="zeile" id="balkenliste"><span class="was">Balkenliste, Minuten je Linie</span><div class="probe breit"><Balkenliste zeilen={LINIEN} format={minuten} menge="Linien" anzahl={6} /></div></div>
+<div class="zeile"><span class="was">Pünktlichkeit mit Stufe, Verweise</span><div class="probe breit"><Balkenliste zeilen={LINIEN.slice(0, 4).map((l, i) => ({ name: l.name, wert: 96 - i * 6, text: `${96 - i * 6} %`, stufe: ["gut", "gut", "zaeh", "schlecht"][i], href: "#balkenliste" }))} bis={100} /></div></div>
+<div class="zeile" id="verlauf"><span class="was">Verlauf, 60 Tage, Sonntage blass</span><div class="probe breit"><Verlauf werte={SECHZIG} /></div></div>
+<div class="zeile"><span class="was">Verlauf, Minuten je Stunde</span><div class="probe breit"><Verlauf werte={VIERUNDZWANZIG} art="wert" format={minuten} /></div></div>
+<div class="zeile" id="kreuztabelle"><span class="was">Kreuztabelle, Stunde × Wochentag</span><div class="probe breit"><Kreuztabelle zeilen={STUNDEN} spalten={WOCHENTAGE} werte={KREUZ} ecke="%" /></div></div>
 
 <style>
   .zahl { max-width: 980px; }

@@ -1,4 +1,5 @@
 // Alle Bausteine von oepnv.net. Farben, Maße und Schrift: import "@oepnvnet/style/grund.css".
+export { default as Balkenliste } from "./Balkenliste.svelte";
 export { default as Band } from "./Band.svelte";
 export { default as Blase } from "./Blase.svelte";
 export { default as Datumswahl } from "./Datumswahl.svelte";
@@ -9,6 +10,7 @@ export { default as Fenster } from "./Fenster.svelte";
 export { default as Geruest } from "./Geruest.svelte";
 export { default as Haken } from "./Haken.svelte";
 export { default as Hinweis } from "./Hinweis.svelte";
+export { default as Kreuztabelle } from "./Kreuztabelle.svelte";
 export { default as Knopf } from "./Knopf.svelte";
 export { default as Kopf } from "./Kopf.svelte";
 export { default as Kurzmeldung } from "./Kurzmeldung.svelte";
@@ -26,6 +28,7 @@ export { default as Stunde } from "./Stunde.svelte";
 export { default as Suche } from "./Suche.svelte";
 export { default as Symbol } from "./Symbol.svelte";
 export { default as Tagesverlauf } from "./Tagesverlauf.svelte";
+export { default as Verlauf } from "./Verlauf.svelte";
 export { default as Verweis } from "./Verweis.svelte";
 export { default as Wahl } from "./Wahl.svelte";
 export { default as ZehnPunkte } from "./ZehnPunkte.svelte";
