@@ -1,0 +1,107 @@
+<script>
+  import ZehnPunkte from "../../lib/ZehnPunkte.svelte";
+  import Band from "../../lib/Band.svelte";
+  import Zustand from "../../lib/Zustand.svelte";
+  import Stunde from "../../lib/Stunde.svelte";
+  import Fahrt from "../../lib/Fahrt.svelte";
+  import Tagesverlauf from "../../lib/Tagesverlauf.svelte";
+  import Deutschlandkarte from "../../lib/Deutschlandkarte.svelte";
+  import Punktverteilung from "../../lib/Punktverteilung.svelte";
+
+  // Beispieldaten wie in den Entwürfen: der Anteil je Ort ist aus dem Namen erfunden
+  const wert = (name) => 79 + (([...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7) >>> 0) % 19);
+  const ORTE = Object.entries({
+    Hamburg: [9.99, 53.55, 3], Berlin: [13.4, 52.52, 3], "München": [11.58, 48.14, 3], "Köln": [6.96, 50.94, 3], Frankfurt: [8.68, 50.11, 3], Stuttgart: [9.18, 48.78, 3],
+    "Düsseldorf": [6.78, 51.23, 2], Leipzig: [12.37, 51.34, 3], Dortmund: [7.47, 51.51, 2], Essen: [7.01, 51.46, 2], Bremen: [8.8, 53.08, 3], Dresden: [13.74, 51.05, 3],
+    Hannover: [9.73, 52.38, 3], "Nürnberg": [11.08, 49.45, 3], Duisburg: [6.76, 51.43, 1], Bochum: [7.22, 51.48, 1], Wuppertal: [7.15, 51.26, 1], Bielefeld: [8.53, 52.02, 1],
+    Bonn: [7.1, 50.73, 1], "Münster": [7.63, 51.96, 1], Mannheim: [8.47, 49.49, 2], Karlsruhe: [8.4, 49.01, 2], Augsburg: [10.9, 48.37, 1], Wiesbaden: [8.24, 50.08, 1],
+    Kiel: [10.14, 54.32, 1], Rostock: [12.1, 54.09, 1], Magdeburg: [11.63, 52.13, 1], Erfurt: [11.03, 50.98, 2], Kassel: [9.48, 51.31, 2], Freiburg: [7.85, 47.99, 1],
+    "Saarbrücken": [7, 49.24, 1], Mainz: [8.27, 50, 1], "Lübeck": [10.69, 53.87, 1], Aachen: [6.08, 50.78, 1], Chemnitz: [12.92, 50.83, 1], Halle: [11.97, 51.48, 1],
+    Braunschweig: [10.52, 52.27, 1], "Osnabrück": [8.05, 52.28, 1], Oldenburg: [8.21, 53.14, 1], Regensburg: [12.1, 49.02, 1], "Würzburg": [9.93, 49.79, 1], Ulm: [9.99, 48.4, 1],
+    Koblenz: [7.6, 50.36, 1], "Göttingen": [9.93, 51.53, 1], Cottbus: [14.33, 51.76, 1], Schwerin: [11.41, 53.63, 1], Potsdam: [13.06, 52.4, 1], Trier: [6.64, 49.75, 1],
+    Konstanz: [9.17, 47.66, 1], Passau: [13.43, 48.57, 1], Flensburg: [9.44, 54.78, 1], Stralsund: [13.09, 54.31, 1], Fulda: [9.68, 50.55, 1], Heidelberg: [8.69, 49.4, 1],
+    Ingolstadt: [11.43, 48.77, 1], Paderborn: [8.75, 51.72, 1], Siegen: [8.02, 50.87, 1], Jena: [11.59, 50.93, 1], Hof: [11.92, 50.32, 1], Emden: [7.21, 53.37, 1],
+    Bremerhaven: [8.58, 53.55, 1], Garmisch: [11.1, 47.49, 1], Kempten: [10.32, 47.73, 1], "Görlitz": [14.99, 51.15, 1], "Frankfurt (Oder)": [14.55, 52.34, 1],
+    Neubrandenburg: [13.26, 53.56, 1], Wolfsburg: [10.79, 52.42, 1], Rosenheim: [12.13, 47.86, 1], Offenburg: [7.94, 48.47, 1], Kaiserslautern: [7.77, 49.44, 1],
+    "Gießen": [8.67, 50.58, 1], "Lüneburg": [10.41, 53.25, 1],
+  }).map(([name, [lon, lat, gewicht]]) => ({ name, lon, lat, gewicht, anteil: wert(name) }));
+
+  const TAG = [.14, .1, .08, .1, .16, .3, .5, .72, .62, .42, .36, .34, .4, .46, .44, .56, .78, 1, .84, .58, .42, .32, .24, .18];
+  const WERTE = TAG.map((last) => ({ anteil: Math.round(98 - last * 19), last }));
+
+  const TEILE = [
+    { name: "pünktlich", anteil: 90.1, stufe: "gut" },
+    { name: "6 bis 15 Minuten", anteil: 6, stufe: "zaeh" },
+    { name: "mehr als 15", anteil: 2.5, stufe: "schlecht" },
+    { name: "ausgefallen", anteil: 1.4 },
+  ];
+
+  const TAFEL = [
+    [
+      { minute: "02", linie: "ICE 617", ziel: "München Hbf", gleis: "5" },
+      { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9", verspaetung: 6 },
+      { minute: "12", linie: "S 11", ziel: "Bergisch Gladbach", gleis: "11", ausfall: true },
+      { minute: "16", linie: "RB 26", ziel: "Mainz Hbf", gleis: "8", neuesGleis: "7" },
+    ],
+    [
+      { minute: "02", linie: "ICE 619", ziel: "Stuttgart Hbf", gleis: "5" },
+      { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9" },
+      { minute: "18", linie: "IC 2013", ziel: "Oberstdorf", gleis: "4", verspaetung: 3 },
+      { minute: "32", linie: "S 11", ziel: "Bergisch Gladbach", gleis: "11" },
+    ],
+    [
+      { minute: "02", linie: "ICE 711", ziel: "Basel SBB", gleis: "5" },
+      { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9" },
+      { minute: "21", linie: "RE 1", ziel: "Aachen Hbf", gleis: "2", verspaetung: 14 },
+      { minute: "32", linie: "S 11", ziel: "Bergisch Gladbach", gleis: "11" },
+    ],
+  ];
+
+  let ab = $state(14);
+  let ort = $state("Köln");
+  let breite = $state(1200);
+</script>
+
+<svelte:window bind:innerWidth={breite} />
+
+<h3>Anteile</h3>
+<div class="zeile"><span class="was">Zehn Punkte</span><div class="probe hoch"><ZehnPunkte von={9} /><ZehnPunkte von={7} /><ZehnPunkte von={4} /></div></div>
+<div class="zeile"><span class="was">Band mit Schlüssel</span><div class="probe breit"><Band teile={TEILE} /></div></div>
+<div class="zeile"><span class="was">Zustand</span><div class="probe"><Zustand stufe="gut">in Betrieb</Zustand><Zustand stufe="zaeh">zeitweise</Zustand><Zustand stufe="schlecht">außer Betrieb</Zustand></div></div>
+
+<h3>Tagesverlauf</h3>
+<div class="zeile"><span class="was">Säulen mit Spitze</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
+
+<h3>Abfahrten</h3>
+<div class="zeile"><span class="was">Stunde</span><div class="probe"><Stunde stunde={14} /><Stunde stunde={14} klein /><span class="zu">am Handy</span></div></div>
+<div class="zeile"><span class="was">Fahrt</span><div class="probe breit"><div class="fahrten">
+  <Fahrt minute="02" linie="ICE 617" ziel="München Hbf" gleis="5" />
+  <Fahrt minute="09" linie="RE 5" ziel="Koblenz Hbf" gleis="9" verspaetung={6} />
+  <Fahrt minute="21" linie="RE 1" ziel="Aachen Hbf" gleis="2" verspaetung={14} />
+  <Fahrt minute="16" linie="RB 26" ziel="Mainz Hbf" gleis="8" neuesGleis="7" />
+  <Fahrt minute="12" linie="S 11" ziel="Bergisch Gladbach" gleis="11" ausfall />
+  <Fahrt minute="44" linie="RE 7" ziel="Rheine über Münster (Westf) Hbf" gleis="10" verspaetung={2} />
+</div></div></div>
+<div class="zeile"><span class="was">Säulen, die wählen</span><div class="probe breit"><Tagesverlauf werte={WERTE} wahlbar bind:gewaehlt={ab} /></div></div>
+<div class="zeile"><span class="was">Tafel</span><div class="probe breit">
+  {#each TAFEL as fahrten, i}
+    <div class="tafelstunde">
+      <Stunde stunde={ab + i} klein={breite <= 640} />
+      <div class="fahrten">{#each fahrten as f}<Fahrt {...f} />{/each}</div>
+    </div>
+  {/each}
+</div></div>
+
+<h3>Orte</h3>
+<div class="zeile"><span class="was">Karte</span><div class="probe karte"><Deutschlandkarte orte={ORTE} gewaehlt={ort} onwahl={(o) => (ort = o.name)} /></div></div>
+<div class="zeile"><span class="was">Punkte nach Anteil</span><div class="probe breit"><Punktverteilung orte={ORTE} onwahl={(o) => (ort = o.name)} /></div></div>
+
+<style>
+  .fahrten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-2) var(--a-6); }
+  .tafelstunde { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 var(--a-5); align-items: center; padding: var(--a-3) 0; }
+  .karte { display: block; max-width: 480px; }
+  @media (max-width: 640px) {
+    .fahrten { grid-template-columns: minmax(0, 1fr); }
+    .tafelstunde { grid-template-columns: 48px minmax(0, 1fr); gap: 0 var(--a-4); }
+  }
+</style>
