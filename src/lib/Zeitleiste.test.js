@@ -43,6 +43,8 @@ describe("Zeitleiste", () => {
     expect(parseFloat(zweite.querySelector(".verpasst").style.left)).toBeCloseTo(lage(achse(ZEILEN), h("07:50")));
     expect(zweite.textContent).toContain("Anschluss in Hildesheim an 2 von 13 Tagen verpasst");
     expect(container.querySelectorAll(".zeile")[0].querySelector(".verpasst")).toBeNull();
+    // Der erste Abschnitt kam spätestens 07:58 an, nach der Abfahrt um 07:50: der rote Schwanz reicht dorthin
+    expect(zweite.querySelector(".schwanz.klein.riss")).not.toBeNull();
     expect(container.querySelector(".legende").textContent).toContain("Anschluss verpasst");
   });
 
@@ -61,4 +63,11 @@ describe("Zeitleiste", () => {
     expect(screen.getAllByRole("button")[0].getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(/Tage von 06:51 ab \d+/)).toBeTruthy();
   });
+});
+
+it("zeichnet die Ankunft eines Abschnitts nicht, wenn sie vor der Abfahrt danach lag", () => {
+  const z = { ...ZEILEN[1], verpasst: [], hinweis: "", teile: [{ ...ZEILEN[1].teile[0], meist: h("07:46"), spaet: h("07:48") }, ZEILEN[1].teile[1]] };
+  const { container } = render(Zeitleiste, { zeilen: [z] });
+  expect(container.querySelector(".schwanz.klein")).toBeNull();
+  expect(container.querySelector(".punkt.klein")).toBeNull();
 });

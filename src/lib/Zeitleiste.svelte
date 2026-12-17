@@ -9,7 +9,7 @@
    * zeilen: [{ schluessel, zeit („07:42“), name („RB79“), titel (für Vorleser), beste, rechts („13 von 13“), stufe
    *   ("gut", "zaeh", "schlecht"), hinweis, teile: [{ ab, an, meist, spaet }], meist, spaet, nie, verpasst: [i] }].
    *   Zeiten in Minuten seit Mitternacht. teile sind die Abschnitte mit Umstieg dazwischen; meist und spaet eines
-   *   Abschnitts sagen, wann er üblich und spätestens ankam. verpasst: die Umstiege (nach teile[i]), die rissen.
+   *   Abschnitts sagen, wann er üblich und spätestens ankam; gezeichnet nur, wo das nach der Abfahrt des nächsten lag. verpasst: die Umstiege (nach teile[i]), die rissen.
    *   nie: an manchen Tagen kam die Fahrt nie an, der Schwanz reicht bis zum Rand.
    * offen: schluessel der aufgeklappten Zeile; unter(zeile, x): was unter ihr steht, x(minuten) die Lage auf der Achse in
    * Prozent. Der Platz darunter ist ein Raster mit denselben Spalten (grid-column: 1 / -1; grid-template-columns: subgrid).
@@ -46,8 +46,11 @@
             {@const weiter = teile[i + 1]}
             {@const riss = z.verpasst?.includes(i)}
             <i class="umstieg" class:riss style:left="{x(t.an)}%" style:width="{Math.max(0, x(weiter.ab) - x(t.an))}%"></i>
-            {#if t.spaet != null && t.meist != null}<i class="schwanz klein" class:riss style:left="{x(t.meist)}%" style:width="{Math.max(0, x(t.spaet) - x(t.meist))}%"></i>{/if}
-            {#if t.meist != null}<i class="punkt klein" class:riss={riss && t.meist > weiter.ab} style:left="{x(t.meist)}%"></i>{/if}
+            <!-- Wann der Abschnitt ankam, zählt nur, wenn es über die Abfahrt danach hinausging: dann wurde es knapp -->
+            {#if t.spaet != null && t.spaet > weiter.ab}
+              <i class="schwanz klein riss" style:left="{x(Math.min(t.meist ?? t.spaet, weiter.ab))}%" style:width="{Math.max(0, x(t.spaet) - x(Math.min(t.meist ?? t.spaet, weiter.ab)))}%"></i>
+              {#if t.meist != null && t.meist > weiter.ab}<i class="punkt klein riss" style:left="{x(t.meist)}%"></i>{/if}
+            {/if}
             {#if riss}<i class="verpasst" style:left="{x(weiter.ab)}%"></i>{/if}
           {/if}
         {/each}
