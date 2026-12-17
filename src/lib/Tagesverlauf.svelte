@@ -8,8 +8,12 @@
    * wahlbar: die Säulen sind Knöpfe und wählen ein Fenster von drei Stunden; gewaehlt ist dessen erste Stunde oder null.
    * onwahl(stunde) meldet die neue Wahl. Ohne wahlbar trägt die schlechteste Stunde ihren Anteil.
    * Stunden ohne Wert (fehlt am Ende, null oder ohne anteil) bleiben leer; ohne jeden Wert steht „Noch keine Daten“ über der Achse.
+   * ab: die Uhrzeit der ersten Säule. werte[i] ist die Stunde ab + i, über Mitternacht weiter; für die letzten 24 Stunden
+   * etwa ab={6}: die Achse zeigt 6 … 5 Uhr, die neueste Stunde rechts. gewaehlt und onwahl zählen Säulen, nicht Uhrzeiten.
    */
-  let { werte = [], gewaehlt = $bindable(null), wahlbar = false, onwahl, ...rest } = $props();
+  let { werte = [], gewaehlt = $bindable(null), wahlbar = false, ab = 0, onwahl, ...rest } = $props();
+
+  const uhr = (i) => (((ab + i) % 24) + 24) % 24;
 
   const da = (w) => w != null && Number.isFinite(w.anteil);
   const anteil = (h) => Math.max(0, Math.min(100, werte[h].anteil));
@@ -18,10 +22,10 @@
   const unten = $derived(Math.min(70, Math.floor(Math.min(100, ...stunden.map(anteil)) / 10) * 10));
   const saeulen = $derived(
     Array.from({ length: 24 }, (_, h) => {
-      if (!da(werte[h])) return { h, leer: true, wort: `${h} Uhr: keine Daten` };
+      if (!da(werte[h])) return { h, uhr: uhr(h), leer: true, wort: `${uhr(h)} Uhr: keine Daten` };
       // Eine Säule am unteren Ende bleibt als schmaler Streifen sichtbar
       const hoehe = Math.max(4, ((anteil(h) - unten) / (100 - unten)) * 100);
-      return { h, stufe: stufe(werte[h].anteil), hoehe, wort: `${h} Uhr: ${prozent(werte[h].anteil)} pünktlich` };
+      return { h, uhr: uhr(h), stufe: stufe(werte[h].anteil), hoehe, wort: `${uhr(h)} Uhr: ${prozent(werte[h].anteil)} pünktlich` };
     }),
   );
   const leer = $derived(!stunden.length);
@@ -74,7 +78,7 @@
     {#if leer}<p class="keine">Noch keine Daten</p>{/if}
   </div>
   <div class="stunden" aria-hidden="true">
-    {#each saeulen as s}<span>{s.h % 3 ? "" : s.h}</span>{/each}
+    {#each saeulen as s}<span>{s.uhr % 3 ? "" : s.uhr}</span>{/each}
   </div>
 </div>
 

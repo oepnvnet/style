@@ -100,6 +100,7 @@
 <div class="zeile" id="tagesverlauf"><span class="was">Pünktlich je Stunde</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
 <div class="zeile" id="tagesverlauf-alternative"><span class="was">Vorschlag: nur Stunden unter 90 % farbig</span><div class="probe breit nurzaeh"><Tagesverlauf werte={WERTE} /></div></div>
 <div class="zeile"><span class="was">Früher Morgen, erst sieben Stunden</span><div class="probe breit"><Tagesverlauf werte={WERTE.slice(0, 7)} /></div></div>
+<div class="zeile" id="tagesverlauf-ab"><span class="was">Die letzten 24 Stunden, ab 6 Uhr</span><div class="probe breit"><Tagesverlauf werte={WERTE} ab={6} /></div></div>
 <div class="zeile"><span class="was">Ohne Daten</span><div class="probe breit"><Tagesverlauf werte={[]} /></div></div>
 
 <h3>Abfahrten</h3>

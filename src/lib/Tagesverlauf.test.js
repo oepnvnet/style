@@ -57,6 +57,16 @@ describe("Tagesverlauf", () => {
     expect(marken).toEqual(["0", "3", "6", "9", "12", "15", "18", "21"]);
   });
 
+  it("beginnt mit ab bei einer anderen Stunde und läuft über Mitternacht weiter", () => {
+    const { container } = render(Tagesverlauf, { werte: WERTE, ab: 6 });
+    const marken = [...container.querySelectorAll(".stunden span")].map((s) => s.textContent);
+    expect(marken.filter(Boolean)).toEqual(["6", "9", "12", "15", "18", "21", "0", "3"]);
+    expect(marken[18]).toBe("0");
+    const spalten = [...container.querySelectorAll(".saeulen .spalte")];
+    expect(spalten[0].getAttribute("aria-label")).toMatch(/^6 Uhr: /);
+    expect(spalten[23].getAttribute("aria-label")).toMatch(/^5 Uhr: /);
+  });
+
   it("wählt mit einem Klick die Stunde davor, sie selbst und die danach", async () => {
     const { knoepfe, onwahl, an } = wahlbar();
     await fireEvent.click(knoepfe[17]);
