@@ -45,7 +45,15 @@ describe("Symbol", () => {
     expect(() => render(Symbol, { name: "suche", groesse: 24 })).toThrow(/Symbolgröße 24/);
   });
 
-  it("jeder Name zeigt auf ein Lucide-Symbol", () => {
+  it("füllt das Zeichen einer fremden Marke, statt es zu streichen", () => {
+    const { container } = render(Symbol, { name: "bluesky", titel: "Bluesky" });
+    const pfad = container.querySelector("svg[data-symbol=bluesky] path");
+    expect(pfad.getAttribute("fill")).toBe("currentColor");
+    expect(pfad.getAttribute("stroke")).toBe("none");
+    expect(pfad.getAttribute("d")).toMatch(/^M5\.202 2\.857/);
+  });
+
+  it("jeder Name zeigt auf ein Lucide-Symbol oder ein Markenzeichen", () => {
     for (const [name, knoten] of Object.entries(SYMBOLE)) {
       expect(Array.isArray(knoten), name).toBe(true);
       expect(knoten.length, name).toBeGreaterThan(0);

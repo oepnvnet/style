@@ -82,6 +82,14 @@
   #marke .uhr { width: 124px; height: 124px; border-radius: 50%; background: #fbd41d; display: grid; place-items: center; font-size: 50px; font-weight: 600; }
   #marke .knopf { height: 84px; padding: 0 48px; border-radius: 42px; background: #161616; color: #fff; display: grid; place-items: center; font-size: 32px; font-weight: 600; margin-left: 40px; }
 
+  /* Banner für Bluesky 3000 × 1000: unten links liegt dort das Profilbild, die Ecke bleibt frei */
+  #bluesky { width: 3000px; height: 1000px; padding: 150px 170px; }
+  #bluesky .logo { font-size: 84px; }
+  #bluesky h1 { font-size: 150px; margin-top: 56px; text-wrap: normal; }
+  #bluesky .zehn { --n: 5; --d: 150px; --g: 36px; position: absolute; right: 170px; top: 50%; transform: translateY(-50%); }
+  #bluesky .zehn i { background: #161616; }
+  #bluesky .zehn i.leer { background: none; }
+
   /* Profilbild 800 × 800 */
   #profil { width: 800px; height: 800px; display: grid; place-items: center; }
 </style>
@@ -151,6 +159,12 @@
 
   <div class="hell schrift" style="grid-column:span 24"><b>Poppins</b><p><span style="font-weight:400">Regular</span><span style="font-weight:500">Medium</span><span style="font-weight:600">SemiBold</span><span style="font-weight:500">14:09 Gleis 9</span></p></div>
   <div class="bausteine" style="grid-column:span 24;--ink:#161616;--leer:#b5b5b0"><div class="zehn" data-zehn="9"></div><div class="reihe"><span class="uhr">14</span><span class="uhr">15</span><span class="uhr">16</span><span class="knopf">Prüfen</span></div></div>
+</section>
+
+<section class="bild gelb" id="bluesky">
+  <span class="logo"></span>
+  <h1>Wie pünktlich sind<br>Bus und Bahn?</h1>
+  <div class="zehn" data-zehn="9"></div>
 </section>
 
 <section class="bild dunkel" id="profil"></section>

@@ -60,7 +60,7 @@
     <span><Symbol {name} />{namen[name] ?? name}<Symbol {name} groesse="klein" /></span>
   {/each}
 </div>
-<p class="herkunft">Aus Lucide, ISC-Lizenz. 20 Pixel neben Text und in Knöpfen, 16 in dichten Zeilen.</p>
+<p class="herkunft">Aus Lucide, ISC-Lizenz, die Zeichen fremder Marken aus Simple Icons. 20 Pixel neben Text und in Knöpfen, 16 in dichten Zeilen.</p>
 
 <style>
   .zeichen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a-4); }
