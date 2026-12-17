@@ -1,0 +1,36 @@
+{
+  "name": "@oepnvnet/style",
+  "version": "0.1.0",
+  "description": "Marke, Farben, Schrift und Bausteine von oepnv.net",
+  "license": "AGPL-3.0-or-later",
+  "repository": "github:oepnvnet/style",
+  "type": "module",
+  "files": [
+    "src/lib"
+  ],
+  "exports": {
+    ".": {
+      "svelte": "./src/lib/index.js",
+      "default": "./src/lib/index.js"
+    },
+    "./grund.css": "./src/lib/grund.css",
+    "./daten/laender": "./src/lib/daten/laender.js"
+  },
+  "svelte": "./src/lib/index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@testing-library/svelte": "^5.2.0",
+    "jsdom": "^25.0.0",
+    "svelte": "^5.0.0",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  }
+}

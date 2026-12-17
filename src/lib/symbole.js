@@ -1,0 +1,20 @@
+// Ein Satz Symbole: Feld 20 × 20, Strich 1,7, runde Enden. Neue Symbole halten sich daran.
+export const SYMBOLE = {
+  suche: '<circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.6 3.6"/>',
+  zurueck: '<path d="M12 4.5 6.5 10l5.5 5.5"/>',
+  weiter: '<path d="M8 4.5 13.5 10 8 15.5"/>',
+  unten: '<path d="M4.5 7.5 10 13l5.5-5.5"/>',
+  zu: '<path d="M5 5l10 10M15 5 5 15"/>',
+  haken: '<path d="m4.5 10.5 3.7 3.7 7.3-8"/>',
+  plus: '<path d="M10 4.5v11M4.5 10h11"/>',
+  teilen: '<path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/>',
+  kalender: '<rect x="3.5" y="4.5" width="13" height="12" rx="2.5"/><path d="M3.5 8.5h13M7 2.8v3M13 2.8v3"/>',
+  uhr: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.7 1.6"/>',
+  filter: '<path d="M3.5 5.5h13M6 10h8M8.5 14.5h3"/>',
+  info: '<circle cx="10" cy="10" r="7.2"/><path d="M10 9.3v4.2M10 6.4v.1"/>',
+  warnung: '<path d="M10 3.4 17.2 16H2.8Z"/><path d="M10 8.4v3.4M10 13.9v.1"/>',
+  aufzug: '<rect x="4.5" y="2.8" width="11" height="14.4" rx="2.5"/><path d="m7.6 8.2 2.4-2.4 2.4 2.4M7.6 11.8l2.4 2.4 2.4-2.4"/>',
+  rolltreppe: '<path d="M2.8 15.2h3.4l7.6-10.4h3.4"/><path d="M2.8 11.4h1.6l4.6-6.6"/>',
+  sonne: '<circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v1.9M10 15.9v1.9M2.2 10h1.9M15.9 10h1.9M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M4.5 15.5l1.3-1.3M14.2 5.8l1.3-1.3"/>',
+  mond: '<path d="M16.6 11.9A7 7 0 1 1 8.1 3.4a5.6 5.6 0 0 0 8.5 8.5Z"/>',
+};

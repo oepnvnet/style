@@ -1,0 +1,65 @@
+/* oepnv.net: Farben, Maße, Schrift. Jeder Baustein nimmt seine Werte von hier. */
+
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("./schrift/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("./schrift/poppins-500.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("./schrift/poppins-600.woff2") format("woff2"); }
+
+:root {
+  /* Farben */
+  --grund: #ffffff; --flaeche: #efefec;
+  --tinte: #161616; --tinte-2: #5e5e5e; --tinte-3: #8f8f8f;
+  --linie: #dedede; --linie-2: #bdbdbd;
+  --gelb: #fbd41d; --gelb-2: #efc50a; --auf-gelb: #161616;
+  /* Bedeutung: als Schrift und als Fläche */
+  --gut: #1b7a4b; --zaeh: #8a5f00; --schlecht: #cf1820;
+  --f-gut: #2f9a66; --f-zaeh: #e0a81a; --f-schlecht: #d8352c;
+  --fokus: #161616;
+
+  /* Maße: alles Bedienbare ist gleich hoch, Abstände in Schritten von 8 */
+  --h: 44px; --r: 22px; --r-ebene: 16px; --r-saeule: 3px;
+  --a-1: 4px; --a-2: 8px; --a-3: 12px; --a-4: 16px; --a-5: 24px; --a-6: 32px; --a-7: 48px; --a-8: 64px;
+
+  /* Schrift */
+  --schrift: "Poppins", system-ui, sans-serif;
+  --t-aussage: clamp(27px, 2vw + 14px, 38px); --t-ueberschrift: 26px; --t-abschnitt: 18px; --t-lesen: 17px; --t-text: 15px; --t-klein: 13px;
+
+  color-scheme: light;
+}
+
+:root[data-modus="dunkel"] {
+  --grund: #141414; --flaeche: #262626;
+  --tinte: #f3f3f3; --tinte-2: #a6a6a6; --tinte-3: #7c7c7c;
+  --linie: #303030; --linie-2: #4d4d4d;
+  --gut: #5dd39a; --zaeh: #fbd41d; --schlecht: #ff6a5e;
+  --f-gut: #4cc38a; --f-zaeh: #fbd41d; --f-schlecht: #ff6a5e;
+  --fokus: #fbd41d;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-modus="hell"]) {
+    --grund: #141414; --flaeche: #262626;
+    --tinte: #f3f3f3; --tinte-2: #a6a6a6; --tinte-3: #7c7c7c;
+    --linie: #303030; --linie-2: #4d4d4d;
+    --gut: #5dd39a; --zaeh: #fbd41d; --schlecht: #ff6a5e;
+    --f-gut: #4cc38a; --f-zaeh: #fbd41d; --f-schlecht: #ff6a5e;
+    --fokus: #fbd41d;
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { overflow-x: clip; }
+body { margin: 0; background: var(--grund); color: var(--tinte); font: 400 var(--t-text)/1.45 var(--schrift); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: var(--t-aussage); line-height: 1.14; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
+h2 { font-size: var(--t-ueberschrift); line-height: 1.15; font-weight: 600; letter-spacing: -.025em; text-wrap: balance; }
+h3 { font-size: var(--t-abschnitt); line-height: 1.3; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.gut { color: var(--gut); }
+.zaeh { color: var(--zaeh); }
+.schlecht { color: var(--schlecht); }
+.leise { color: var(--tinte-2); }
