@@ -114,10 +114,8 @@
 <span class="zaehler {groesse}" bind:this={wurzel} {...rest}>
   <span class="vorleser" aria-live="polite">{ansage}</span>
   <span class="ziffern" class:gerastert={zeile > 0} aria-hidden="true" style:--fach="{breite}em" style:--zeile="{zeile}px">
-    {#each faecher as f (f.i)}
-      {#if f.punkt}<span class="punkt">.</span>{/if}
-      <span class="fach" class:schnell={f.schnell}><span class="mass">0</span><span class="band">{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0] as z}<span>{z}</span>{/each}</span></span>
-    {/each}
+    <!-- Ohne Leerraum zwischen den Fächern: jeder Umbruch hier stünde als Leerzeichen zwischen den Ziffern -->
+    {#each faecher as f (f.i)}{#if f.punkt}<span class="punkt">.</span>{/if}<span class="fach" class:schnell={f.schnell}><span class="mass">0</span><span class="band">{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0] as z}<span>{z}</span>{/each}</span></span>{/each}
   </span>
   <span class="lineal" aria-hidden="true">{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as z}<span>{z}</span>{/each}</span>
 </span>
@@ -132,9 +130,11 @@
   .lineal span { display: inline-block; letter-spacing: 0; }
 
   /* Ein Fach: eine unsichtbare 0 gibt Höhe und Grundlinie, das Band mit 0 bis 9 und wieder 0 liegt darüber.
-     clip-path schneidet ab, ohne die Grundlinie zu verschieben (overflow täte das). */
+     clip-path schneidet ab, ohne die Grundlinie zu verschieben (overflow täte das). Das Fenster ist so hoch wie die
+     Ziffern selbst (das Fach reicht mit Ober- und Unterlänge der Schrift weiter): eine drehende Ziffer ragt so nie
+     über die Zeile der stehenden hinaus. */
   .ziffern { display: inline; }
-  .fach { position: relative; display: inline-block; width: var(--fach); text-align: center; letter-spacing: 0; clip-path: inset(0 -.1em); }
+  .fach { position: relative; display: inline-block; width: var(--fach); text-align: center; letter-spacing: 0; clip-path: inset(.27em -.1em); }
   .mass { visibility: hidden; }
   .gerastert .fach, .gerastert .band span { line-height: var(--zeile); }
   .band { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; }
