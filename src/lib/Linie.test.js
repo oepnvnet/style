@@ -10,6 +10,8 @@ const HALTE = [
   { wert: "zahlen", name: "Zahlen", href: "/zahlen" },
 ];
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+// Wartet, bis die Feder die Scheibe hingesetzt hat (höchstens 5 s)
+const bisSteht = async (el, wert) => { for (let i = 0; i < 100 && el.style.transform !== wert; i++) await warte(50); };
 // jsdom hat kein PointerEvent: ein MouseEvent mit pointerType tut es
 const zeiger = (el, art, clientX, pointerType = "mouse") => el.dispatchEvent(Object.assign(new MouseEvent(art, { clientX, bubbles: art === "pointermove" }), { pointerType }));
 
@@ -62,10 +64,10 @@ describe("Linie", () => {
     const { scheibe, flaeche } = zeige("ueberblick");
     // Neu messen, nachdem die Halte ihre Maße haben; der Ring von „Reise“ beginnt bei 300 und ist 20 breit
     await fireEvent.focus(screen.getByRole("link", { name: "Reise" }));
-    await warte(1200);
+    await bisSteht(scheibe, "translateX(300px)");
     expect(scheibe.style.transform).toBe("translateX(300px)");
     zeiger(flaeche, "pointerleave", 0);
-    await warte(1200);
+    await bisSteht(scheibe, "translateX(0px)");
     expect(scheibe.style.transform).toBe("translateX(0px)");
   });
 });
