@@ -75,7 +75,12 @@
   .wert { text-align: right; color: var(--tinte-2); white-space: nowrap; }
 
   .mehr { margin-top: var(--a-2); margin-left: -6px; }
+  /* Auf Telefonen Name und Wert in einer Zeile, der Balken darunter über die ganze Breite: so bleibt der Name lesbar */
   @media (max-width: 480px) {
-    .zeile { grid-template-columns: minmax(0, 1.4fr) minmax(32px, 1fr) minmax(3.5em, max-content); gap: var(--a-2); }
+    .zeile, .wahl { height: auto; min-height: 44px; padding: var(--a-2) 0; grid-template-columns: minmax(0, 1fr) max-content;
+      grid-template-areas: "name wert" "bahn bahn"; row-gap: var(--a-1); }
+    .name { grid-area: name; }
+    .wert { grid-area: wert; }
+    .bahn { grid-area: bahn; height: 6px; }
   }
 </style>
