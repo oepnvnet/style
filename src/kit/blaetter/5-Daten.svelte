@@ -71,6 +71,8 @@
 
 <h3>Tagesverlauf</h3>
 <div class="zeile"><span class="was">Säulen mit Spitze</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
+<div class="zeile"><span class="was">Früher Morgen, erst sieben Stunden</span><div class="probe breit"><Tagesverlauf werte={WERTE.slice(0, 7)} /></div></div>
+<div class="zeile"><span class="was">Ohne Daten</span><div class="probe breit"><Tagesverlauf werte={[]} /></div></div>
 
 <h3>Abfahrten</h3>
 <div class="zeile"><span class="was">Stunde</span><div class="probe"><Stunde stunde={14} /><Stunde stunde={14} klein /><span class="zu">am Handy</span></div></div>

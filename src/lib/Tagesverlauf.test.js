@@ -81,4 +81,42 @@ describe("Tagesverlauf", () => {
     expect(an()).toEqual([]);
     expect(container.querySelectorAll(".blass")).toHaveLength(0);
   });
+
+  it("zeichnet ohne Werte die leere Achse und sagt, dass noch keine Daten da sind", () => {
+    const { container } = render(Tagesverlauf, { werte: [] });
+    expect(container.querySelectorAll(".saeule")).toHaveLength(0);
+    expect(container.querySelectorAll(".ohne")).toHaveLength(24);
+    expect(container.querySelector(".keine").textContent).toBe("Noch keine Daten");
+    expect(container.querySelectorAll("em")).toHaveLength(0);
+    const marken = [...container.querySelectorAll(".stunden span")].map((s) => s.textContent).filter(Boolean);
+    expect(marken).toEqual(["0", "3", "6", "9", "12", "15", "18", "21"]);
+  });
+
+  it("zeichnet an einem angefangenen Tag nur die Stunden mit Wert", () => {
+    const frueh = WERTE.slice(0, 5).concat([null]);
+    const { container } = render(Tagesverlauf, { werte: frueh });
+    const spalten = within(container).getAllByRole("img");
+    expect(spalten).toHaveLength(24);
+    expect(container.querySelectorAll(".saeule")).toHaveLength(5);
+    expect(spalten[4].querySelector(".saeule")).not.toBeNull();
+    expect(spalten[5].querySelector(".saeule")).toBeNull();
+    expect(spalten[5].getAttribute("aria-label")).toBe("5 Uhr: keine Daten");
+    expect(spalten[23].querySelector(".ohne")).not.toBeNull();
+    expect(container.querySelector(".keine")).toBeNull();
+    // Die Spitze ist die höchste vorhandene Stunde, nicht eine erfundene
+    expect(spalten[4].querySelector("em").textContent).toBe(p(WERTE[4].anteil));
+  });
+
+  it("bindet die Knöpfe ohne Warnung", async () => {
+    const warnung = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { knoepfe } = wahlbar({ gewaehlt: 3 });
+      await fireEvent.keyDown(knoepfe[4], { key: "ArrowRight" });
+      expect(document.activeElement).toBe(knoepfe[5]);
+      const texte = warnung.mock.calls.map((a) => a.join(" "));
+      expect(texte.filter((t) => t.includes("binding_property_non_reactive"))).toEqual([]);
+    } finally {
+      warnung.mockRestore();
+    }
+  });
 });
