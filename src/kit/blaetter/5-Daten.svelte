@@ -38,20 +38,20 @@
 
   const TAFEL = [
     [
-      { minute: "02", linie: "ICE 617", ziel: "München Hbf", gleis: "5" },
+      { minute: "02", linie: "ICE 617", ziel: "München Hbf", gleis: "5", verspaetung: 0 },
       { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9", verspaetung: 6 },
       { minute: "12", linie: "S 11", ziel: "Bergisch Gladbach", gleis: "11", ausfall: true },
-      { minute: "16", linie: "RB 26", ziel: "Mainz Hbf", gleis: "8", neuesGleis: "7" },
+      { minute: "16", linie: "RB 26", ziel: "Mainz Hbf", gleis: "8", neuesGleis: "7", verspaetung: 0 },
     ],
     [
-      { minute: "02", linie: "ICE 619", ziel: "Stuttgart Hbf", gleis: "5" },
-      { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9" },
+      { minute: "02", linie: "ICE 619", ziel: "Stuttgart Hbf", gleis: "5", verspaetung: 0 },
+      { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9", verspaetung: 0 },
       { minute: "18", linie: "IC 2013", ziel: "Oberstdorf", gleis: "4", verspaetung: 3 },
-      { minute: "32", linie: "S 11", ziel: "Bergisch Gladbach", gleis: "11" },
+      { minute: "32", linie: "S 11", ziel: "Bergisch Gladbach", gleis: "11", verspaetung: 0 },
     ],
     [
-      { minute: "02", linie: "ICE 711", ziel: "Basel SBB", gleis: "5" },
-      { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9" },
+      { minute: "02", linie: "ICE 711", ziel: "Basel SBB", gleis: "5", verspaetung: 0 },
+      { minute: "09", linie: "RE 5", ziel: "Koblenz Hbf", gleis: "9", verspaetung: 0 },
       { minute: "21", linie: "RE 1", ziel: "Aachen Hbf", gleis: "2", verspaetung: 14 },
       { minute: "32", linie: "S 11", ziel: "Bergisch Gladbach", gleis: "11" },
     ],
@@ -77,10 +77,11 @@
 <h3>Abfahrten</h3>
 <div class="zeile"><span class="was">Stunde</span><div class="probe"><Stunde stunde={14} /><Stunde stunde={14} klein /><span class="zu">am Handy</span></div></div>
 <div class="zeile"><span class="was">Fahrt</span><div class="probe breit"><div class="fahrten">
-  <Fahrt minute="02" linie="ICE 617" ziel="München Hbf" gleis="5" />
+  <Fahrt minute="02" linie="ICE 617" ziel="München Hbf" gleis="5" verspaetung={0} />
   <Fahrt minute="09" linie="RE 5" ziel="Koblenz Hbf" gleis="9" verspaetung={6} />
   <Fahrt minute="21" linie="RE 1" ziel="Aachen Hbf" gleis="2" verspaetung={14} />
-  <Fahrt minute="16" linie="RB 26" ziel="Mainz Hbf" gleis="8" neuesGleis="7" />
+  <Fahrt minute="16" linie="RB 26" ziel="Mainz Hbf" gleis="8" neuesGleis="7" verspaetung={0} />
+  <Fahrt minute="27" linie="RB 48" ziel="Wuppertal Hbf" gleis="3" />
   <Fahrt minute="12" linie="S 11" ziel="Bergisch Gladbach" gleis="11" ausfall />
   <Fahrt minute="44" linie="RE 7" ziel="Rheine über Münster (Westf) Hbf" gleis="10" verspaetung={2} />
 </div></div></div>

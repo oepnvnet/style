@@ -5,7 +5,7 @@ import Fahrt from "./Fahrt.svelte";
 const fahrt = (props) => {
   const { container } = render(Fahrt, { minute: "02", linie: "ICE 617", ziel: "München Hbf", ...props });
   const zeile = container.querySelector("small");
-  return { el: container.querySelector(".fahrt"), text: zeile.textContent, stufe: zeile.className.split(" ").find((k) => ["gut", "zaeh", "schlecht"].includes(k)) };
+  return { el: container.querySelector(".fahrt"), text: zeile.textContent, stufe: zeile.className.split(" ").find((k) => ["gut", "zaeh", "schlecht", "ohne"].includes(k)), punkt: zeile.querySelector(".punkt") };
 };
 
 describe("Fahrt", () => {
@@ -16,8 +16,16 @@ describe("Fahrt", () => {
     expect(el.querySelector(".ziel").textContent).toBe("München Hbf");
   });
 
-  it("pünktlich ist gut", () => {
-    expect(fahrt({ gleis: "5" })).toMatchObject({ text: "Gleis 5, pünktlich", stufe: "gut" });
+  it("pünktlich laut Echtzeit ist gut", () => {
+    expect(fahrt({ gleis: "5", verspaetung: 0 })).toMatchObject({ text: "Gleis 5, pünktlich", stufe: "gut" });
+  });
+
+  it("ohne Echtzeit sagt sie nicht pünktlich und zeichnet nur einen Ring", () => {
+    const ohne = fahrt({ gleis: "5" });
+    expect(ohne).toMatchObject({ text: "Gleis 5, ohne Echtzeit", stufe: "ohne" });
+    expect(ohne.punkt).not.toBeNull();
+    expect(fahrt({ verspaetung: null }).text).toBe("ohne Echtzeit");
+    expect(fahrt({ gleis: "8", neuesGleis: "7" }).text).toBe("Gleis 7 statt 8, ohne Echtzeit");
   });
 
   it("bis 9 Minuten ist zäh", () => {
@@ -32,7 +40,7 @@ describe("Fahrt", () => {
   });
 
   it("nennt den Gleiswechsel", () => {
-    expect(fahrt({ gleis: "8", neuesGleis: "7" })).toMatchObject({ text: "Gleis 7 statt 8, pünktlich", stufe: "gut" });
+    expect(fahrt({ gleis: "8", neuesGleis: "7", verspaetung: 0 })).toMatchObject({ text: "Gleis 7 statt 8, pünktlich", stufe: "gut" });
   });
 
   it("ohne Gleis bleibt nur die Zeit", () => {
