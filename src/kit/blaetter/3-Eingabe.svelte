@@ -3,11 +3,14 @@
   import Liste from "../../lib/Liste.svelte";
   import Suche from "../../lib/Suche.svelte";
   import Datumswahl from "../../lib/Datumswahl.svelte";
+  import Zeitfenster from "../../lib/Zeitfenster.svelte";
 
   let von = $state("");
   let ziel = $state("Koblentz");
   let wann = $state("frueh");
   let tag = $state("2026-12-16");
+  let ab = $state(6);
+  let bisStunde = $state(9);
   let tagVon = $state("2026-12-01");
   let tagBis = $state("2026-12-16");
   // Die Aufzeichnung beginnt am 6. Oktober 2026; zum Zeigen fehlt ein Tag ohne Daten
@@ -65,6 +68,14 @@
   <div class="felder">
     <Datumswahl name="Tag" bind:wert={tag} min="2026-10-06" max="2026-12-17" moeglich={mitDaten} />
     <div class="breit"><Datumswahl name="Zeitraum" bereich bind:von={tagVon} bind:bis={tagBis} min="2026-10-06" max="2026-12-17" moeglich={mitDaten} /></div>
+  </div>
+</div></div>
+
+<h3>Zeitfenster</h3>
+<div class="zeile mit-name"><span class="was">Zeitfenster</span><div class="probe">
+  <div class="felder">
+    <Zeitfenster name="Abfahrt" bind:von={ab} bind:bis={bisStunde} />
+    <Zeitfenster name="Abfahrt" von={0} bis={24} disabled />
   </div>
 </div></div>
 
