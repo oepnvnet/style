@@ -10,6 +10,7 @@ export { default as Geruest } from "./Geruest.svelte";
 export { default as Haken } from "./Haken.svelte";
 export { default as Hinweis } from "./Hinweis.svelte";
 export { default as Knopf } from "./Knopf.svelte";
+export { default as Kopf } from "./Kopf.svelte";
 export { default as Kurzmeldung } from "./Kurzmeldung.svelte";
 export { default as Ladelinie } from "./Ladelinie.svelte";
 export { default as Leer } from "./Leer.svelte";

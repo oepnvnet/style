@@ -3,7 +3,7 @@
 // Zeichen fremder Marken führt Lucide nicht: sie kommen unverändert aus Simple Icons (simpleicons.org, CC0) und sind
 // gefüllt statt gestrichen. Sie stehen nur für den Verweis auf das eigene Konto dort.
 import {
-  Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Elevator, Info, Link, ListFilter, LoaderCircle, Moon, Plus,
+  Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Elevator, ExternalLink, Info, Link, ListFilter, LoaderCircle, Menu, Moon, Plus,
   Search, StairsArrowUpRight, Sun, TriangleAlert, X,
 } from "lucide";
 
@@ -35,6 +35,8 @@ export const SYMBOLE = {
   sonne: Sun,
   mond: Moon,
   laden: LoaderCircle,
+  menue: Menu,
+  extern: ExternalLink,
   ...MARKEN,
 };
 

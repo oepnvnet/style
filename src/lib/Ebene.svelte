@@ -9,9 +9,10 @@
    * offen: bindbar. anker: das Element, an dem sie hängt und zu dem der Fokus beim Schließen zurückkehrt.
    * titel: Überschrift des Blatts und Name für Vorleser. rolle: Rolle der Fläche (Vorgabe dialog).
    * zurueck: bekommt beim Schließen den Fokus, wenn es nicht der Anker selbst sein soll.
+   * voll: auf dem Telefon als Blatt über die ganze Höhe (für das Menü der Seiten).
    * breite: Mindestbreite in Pixeln (sonst so breit wie der Anker). onzu: kommt nach jedem Schließen.
    */
-  let { offen = $bindable(false), anker, zurueck, titel = "", rolle = "dialog", breite = 0, id, children, onzu, ...rest } = $props();
+  let { offen = $bindable(false), anker, zurueck, voll = false, titel = "", rolle = "dialog", breite = 0, id, children, onzu, ...rest } = $props();
 
   let huelle = $state();
   let tafel = $state();
@@ -93,7 +94,7 @@
 
 {#if offen}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div bind:this={huelle} class="ebene" class:blatt class:oberhalb={lage.oberhalb} popover="manual" onkeydown={taste} onfocusout={fokusRaus}
+  <div bind:this={huelle} class="ebene" class:blatt class:voll class:oberhalb={lage.oberhalb} popover="manual" onkeydown={taste} onfocusout={fokusRaus}
     style:--links="{lage.links}px" style:--oben="{lage.oben}px" style:--breite="{lage.breite}px" style:--hoehe={lage.hoehe ? `${lage.hoehe}px` : "none"}>
     {#if blatt}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -126,6 +127,7 @@
   .blatt .tafel { position: relative; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
     padding: 0 var(--a-4) calc(var(--a-4) + env(safe-area-inset-bottom)); background: var(--grund);
     border-radius: var(--r-ebene) var(--r-ebene) 0 0; animation: blatt .2s cubic-bezier(.2, 0, 0, 1); }
+  .blatt.voll .tafel { height: 100dvh; max-height: none; border-radius: 0; }
   .kopf { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--a-2);
     height: 56px; background: var(--grund); }
   .kopf h2 { font-size: var(--t-abschnitt); line-height: 1.3; letter-spacing: -.01em; }
