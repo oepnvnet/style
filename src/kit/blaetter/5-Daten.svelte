@@ -7,6 +7,12 @@
   import Tagesverlauf from "../../lib/Tagesverlauf.svelte";
   import Deutschlandkarte from "../../lib/Deutschlandkarte.svelte";
   import Rangliste from "../../lib/Rangliste.svelte";
+  import Zaehler from "../../lib/Zaehler.svelte";
+
+  // Der Zähler wie auf der Seite Zahlen: ein Stand vom Server, danach läuft er mit der Rate weiter
+  const aufnahme = { wert: 4234651177, rate: 253, zeit: Date.now() };
+  // Zum Zeigen der neuen Stelle: knapp unter zehn Milliarden, schnell
+  const kurzVor = { wert: 9999999000, rate: 120, zeit: Date.now() };
 
   // Beispieldaten wie in den Entwürfen: der Anteil je Ort ist aus dem Namen erfunden
   const wert = (name) => 79 + (([...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7) >>> 0) % 19);
@@ -76,6 +82,15 @@
 
 <svelte:window bind:innerWidth={breite} />
 
+<h3>Zähler</h3>
+<div class="zeile" id="zaehler-gross"><span class="was">Groß, als Aussage</span><div class="probe hoch">
+  <h1 class="zahl"><Zaehler groesse="gross" {...aufnahme} /> Datenpunkte seit dem 6. Oktober.</h1>
+</div></div>
+<div class="zeile" id="zaehler-text"><span class="was">Im Satz</span><div class="probe hoch">
+  <p class="satz"><Zaehler {...aufnahme} /> Datenpunkte seit dem 6. Oktober 2026. Jede Sekunde kommen 253 dazu.</p>
+  <p class="satz"><Zaehler {...kurzVor} /> Datenpunkte, gleich mit einer Stelle mehr.</p>
+</div></div>
+
 <h3>Anteile</h3>
 <div class="zeile"><span class="was">Zehn Punkte</span><div class="probe hoch"><ZehnPunkte von={9} /><ZehnPunkte von={7} /><ZehnPunkte von={4} /></div></div>
 <div class="zeile"><span class="was">Band: Teile eines Ganzen</span><div class="probe breit"><Band teile={TEILE} /></div></div>
@@ -117,6 +132,9 @@
 <div class="zeile" id="rangliste-kurz"><span class="was">Wenige Orte, ohne Wahl</span><div class="probe breit"><Rangliste orte={ACHTZIG.slice(0, 5)} /></div></div>
 
 <style>
+  .zahl { max-width: 980px; }
+  .satz { font-size: var(--t-klein); line-height: 1.6; color: var(--tinte-2); max-width: 420px; }
+  .satz :global(.zaehler) { color: var(--tinte); }
   .fahrten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-2) var(--a-6); }
   .tafelstunde { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 var(--a-5); align-items: center; padding: var(--a-3) 0; }
   .karte { display: block; max-width: 480px; }
