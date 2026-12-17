@@ -27,6 +27,7 @@ export { default as Schalter } from "./Schalter.svelte";
 export { default as Stunde } from "./Stunde.svelte";
 export { default as Suche } from "./Suche.svelte";
 export { default as Symbol } from "./Symbol.svelte";
+export { default as Tagesreihe } from "./Tagesreihe.svelte";
 export { default as Tagesverlauf } from "./Tagesverlauf.svelte";
 export { default as Verlauf } from "./Verlauf.svelte";
 export { default as Verweis } from "./Verweis.svelte";

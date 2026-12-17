@@ -5,12 +5,21 @@
   import Stunde from "../../lib/Stunde.svelte";
   import Fahrt from "../../lib/Fahrt.svelte";
   import Tagesverlauf from "../../lib/Tagesverlauf.svelte";
+  import Tagesreihe from "../../lib/Tagesreihe.svelte";
   import Deutschlandkarte from "../../lib/Deutschlandkarte.svelte";
   import Rangliste from "../../lib/Rangliste.svelte";
   import Zaehler from "../../lib/Zaehler.svelte";
   import Balkenliste from "../../lib/Balkenliste.svelte";
   import Verlauf from "../../lib/Verlauf.svelte";
   import Kreuztabelle from "../../lib/Kreuztabelle.svelte";
+
+  // 90 Tage einer Statusseite: die ersten 60 ohne Messung, zwei Störungen
+  const REIHE = Array.from({ length: 90 }, (_, i) => {
+    const tag = new Date(Date.UTC(2026, 11, 17) - (89 - i) * 864e5).toISOString().slice(0, 10);
+    const stufe = i < 60 ? "" : i === 74 ? "zaeh" : i === 86 ? "schlecht" : "gut";
+    const text = `${tag}: ${{ "": "keine Messung", gut: "ohne Störung", zaeh: "25 Minuten gestört", schlecht: "3 Stunden ausgefallen" }[stufe]}`;
+    return { tag, stufe, text };
+  });
 
   // Der Zähler wie auf der Seite Zahlen: ein Stand vom Server, danach läuft er mit der Rate weiter
   const aufnahme = { wert: 4234651177, rate: 253, zeit: Date.now() };
@@ -118,6 +127,9 @@
 <div class="zeile"><span class="was">Früher Morgen, erst sieben Stunden</span><div class="probe breit"><Tagesverlauf werte={WERTE.slice(0, 7)} /></div></div>
 <div class="zeile" id="tagesverlauf-ab"><span class="was">Die letzten 24 Stunden, ab 6 Uhr</span><div class="probe breit"><Tagesverlauf werte={WERTE} ab={6} /></div></div>
 <div class="zeile"><span class="was">Ohne Daten</span><div class="probe breit"><Tagesverlauf werte={[]} /></div></div>
+
+<h3>Tagesreihe</h3>
+<div class="zeile" id="tagesreihe"><span class="was">Verfügbarkeit über 90 Tage</span><div class="probe breit"><Tagesreihe tage={REIHE} name="Seite" /></div></div>
 
 <h3>Abfahrten</h3>
 <div class="zeile"><span class="was">Stunde</span><div class="probe"><Stunde stunde={14} /><Stunde stunde={14} klein /><span class="zu">am Handy</span></div></div>
