@@ -153,7 +153,7 @@
 
   .hinweis { padding: var(--a-2) 10px; line-height: 22px; color: var(--tinte-2); }
   .gruppe { padding: var(--a-2) 10px var(--a-1); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--tinte-2); }
-  .eintrag { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a-3); padding: var(--a-2) 10px; border-radius: 10px; cursor: pointer; line-height: 22px; }
+  .eintrag { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a-3); min-height: var(--h); padding: 11px 10px; border-radius: 10px; cursor: pointer; line-height: 22px; }
   .eintrag.an { background: var(--flaeche); }
   .eintrag b { display: flex; min-width: 0; font-weight: 600; white-space: pre; }
   .anfang { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
