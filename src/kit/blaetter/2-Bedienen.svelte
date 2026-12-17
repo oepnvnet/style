@@ -2,6 +2,7 @@
   import Knopf from "../../lib/Knopf.svelte";
   import Rundknopf from "../../lib/Rundknopf.svelte";
   import Wahl from "../../lib/Wahl.svelte";
+  import Datumswahl from "../../lib/Datumswahl.svelte";
   import Reiter from "../../lib/Reiter.svelte";
   import Schalter from "../../lib/Schalter.svelte";
   import Haken from "../../lib/Haken.svelte";
@@ -15,6 +16,9 @@
 
   let tagKurz = $state("gestern");
   let tag = $state("gestern");
+  let lageTag = $state("heute");
+  let anderer = $state("");
+  let wissen = $state("ist");
   let seite = $state("ueberblick");
   let fern = $state(true);
   let busse = $state(false);
@@ -57,6 +61,16 @@
 <div class="zeile">
   <span class="was">Eine von wenigen</span>
   <div class="probe"><Wahl optionen={tage} bind:wert={tag} name="Tag" /></div>
+</div>
+<div class="zeile" id="wahl-lage">
+  <span class="was">Neben einem Feld</span>
+  <div class="probe wahlen">
+    <div class="neben">
+      <Wahl optionen={tage.slice(0, 2).map((t) => ({ ...t }))} bind:wert={lageTag} name="Tag" onwahl={() => (anderer = "")} />
+      <div class="feld"><Datumswahl bind:wert={anderer} platzhalter="Anderer Tag" min="2026-10-06" max="2026-12-17" onwahl={() => (lageTag = "")} /></div>
+    </div>
+    <Wahl optionen={[{ wert: "ist", name: "Was geschah" }, { wert: "stand", name: "Wie damals bekannt" }]} bind:wert={wissen} name="Wissen" />
+  </div>
 </div>
 <div class="zeile">
   <span class="was">Seiten</span>
@@ -107,6 +121,7 @@
 <style>
   /* Zwei Linien zeigen, dass alles in der Zeile dieselbe Höhe hat */
   .mass { position: relative; flex-wrap: nowrap; }
+  @media (max-width: 400px) { .mass { flex-wrap: wrap; } .mass::before, .mass::after { display: none; } }
   .mass::before, .mass::after { content: ""; position: absolute; left: calc(-1 * var(--a-2)); right: calc(-1 * var(--a-2)); height: 1px; background: var(--schlecht); opacity: .45; }
   .mass::before { top: 0; }
   .mass::after { bottom: 0; }
@@ -114,5 +129,8 @@
   @media (min-width: 641px) { .was.am-text { padding-top: 3px; } }
   .satz { padding: calc((var(--h) - 1.45em) / 2) 0; }
   .regler { width: 272px; max-width: 100%; }
+  .wahlen { display: grid; justify-items: start; gap: var(--a-3); min-width: 0; }
+  .neben { display: flex; flex-wrap: wrap; gap: var(--a-2); max-width: 100%; }
+  .feld { width: 190px; }
   b { font-weight: 600; }
 </style>

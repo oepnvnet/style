@@ -1,13 +1,44 @@
 <script>
+  import { untrack } from "svelte";
+
   /**
-   * Eine von wenigen, etwa Gestern, Heute, Datum.
+   * Eine von wenigen, etwa Gestern, Heute, Datum. Alle Optionen liegen in einer umrandeten Spur so hoch und rund wie
+   * ein Feld; die gewählte ist die gefüllte Pille darin, die beim Wechsel zur neuen Option gleitet (bei reduzierter
+   * Bewegung springt sie). Wird es eng, rollt die Spur waagrecht.
    * optionen: Liste aus { wert, name }. wert: die gewählte Option, bindbar.
    * name: Name der Gruppe für Vorleser. onwahl(wert) läuft nach jeder Wahl. Pfeiltasten wechseln die Wahl.
    */
   let { optionen = [], wert = $bindable(), name = "", onwahl, ...rest } = $props();
 
   // Nur eine Option ist mit Tab erreichbar: die gewählte, sonst die erste
-  const fokus = $derived(Math.max(0, optionen.findIndex((o) => o.wert === wert)));
+  const gewaehlt = $derived(optionen.findIndex((o) => o.wert === wert));
+  const fokus = $derived(Math.max(0, gewaehlt));
+
+  let gruppe = $state();
+  let pille = $state(null); // { links, breite } der gewählten Option in Pixeln
+  let gleitet = $state(false); // erst nach dem ersten Setzen gleitet die Pille, sonst flöge sie beim Laden herein
+
+  function miss() {
+    const b = gewaehlt >= 0 ? gruppe?.children[gewaehlt + 1] : null; // children[0] ist die Pille
+    const neu = b ? { links: b.offsetLeft, breite: b.offsetWidth } : null;
+    if (neu?.links !== pille?.links || neu?.breite !== pille?.breite) pille = neu;
+  }
+
+  $effect(() => {
+    gewaehlt; optionen;
+    untrack(() => {
+      miss();
+      if (!gleitet && pille && typeof requestAnimationFrame === "function") requestAnimationFrame(() => (gleitet = true));
+    });
+  });
+
+  // Schrift und Breite können sich ändern: neu messen
+  $effect(() => {
+    if (typeof ResizeObserver !== "function") return;
+    const beobachter = new ResizeObserver(() => miss());
+    beobachter.observe(gruppe);
+    return () => beobachter.disconnect();
+  });
 
   function waehle(o) {
     if (o.wert === wert) return;
@@ -23,13 +54,13 @@
     else if (e.key === "End") ziel = optionen.length - 1;
     else return;
     e.preventDefault();
-    const gruppe = e.currentTarget.parentElement;
     waehle(optionen[ziel]);
-    gruppe.children[ziel]?.focus();
+    gruppe.children[ziel + 1]?.focus();
   }
 </script>
 
-<div class="wahl" role="radiogroup" aria-label={name || undefined} {...rest}>
+<div class="wahl" class:gemessen={!!pille} class:gleitet role="radiogroup" aria-label={name || undefined} bind:this={gruppe} {...rest}>
+  <span class="pille" aria-hidden="true" style:transform={pille ? `translateX(${pille.links}px)` : undefined} style:width={pille ? `${pille.breite}px` : undefined}></span>
   {#each optionen as o, i (o.wert)}
     <button
       type="button"
@@ -43,12 +74,26 @@
 </div>
 
 <style>
-  .wahl { display: inline-flex; flex: none; }
-  .wahl button { height: var(--h); padding: 0 18px; border: 0; border-radius: var(--r); background: none; color: var(--tinte-2);
-    font-weight: 500; white-space: nowrap; cursor: pointer; transition: color .12s; }
-  .wahl button:hover { color: var(--tinte); }
-  .wahl button[aria-checked="true"] { background: var(--tinte); color: var(--grund); font-weight: 600; }
+  /* Die Spur: Rand, Höhe und Rundung wie ein Feld; die Optionen liegen 3 Pixel innen */
+  .wahl { position: relative; isolation: isolate; display: inline-flex; flex: none; max-width: 100%; height: var(--h); padding: 3px; gap: 2px;
+    border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--linie-2); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .wahl::-webkit-scrollbar { display: none; }
+  .wahl button { position: relative; z-index: 1; flex: none; height: 100%; padding: 0 15px; border: 0; border-radius: calc(var(--r) - 3px);
+    background: none; color: var(--tinte); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color .15s, background-color .12s; }
+  .wahl button:hover:not([aria-checked="true"]) { background: color-mix(in srgb, var(--tinte) 7%, transparent); }
+  .wahl button:focus-visible { outline: 2px solid var(--fokus); outline-offset: -2px; }
+  .wahl button[aria-checked="true"] { color: var(--grund); font-weight: 600; cursor: default; }
+  /* Bis die Pille gemessen ist, trägt die gewählte Option die Füllung selbst */
+  .wahl:not(.gemessen) button[aria-checked="true"] { background: var(--tinte); }
+  .wahl button[aria-checked="true"]:focus-visible { outline-color: var(--gelb); }
+
+  .pille { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: calc(var(--r) - 3px);
+    background: var(--tinte); pointer-events: none; }
+  .wahl:not(.gemessen) .pille { display: none; }
+  .gleitet .pille { transition: transform .26s cubic-bezier(.3, .7, .3, 1), width .26s cubic-bezier(.3, .7, .3, 1); }
+  @media (prefers-reduced-motion: reduce) { .gleitet .pille, .wahl button { transition: none; } }
+
   /* Hält die Breite des fetten Schnitts frei, damit nichts springt, wenn die Wahl wechselt */
-  .wahl span { display: inline-grid; }
-  .wahl span::after { content: attr(data-name); font-weight: 600; height: 0; overflow: hidden; visibility: hidden; }
+  .wahl button > span { display: inline-grid; }
+  .wahl button > span::after { content: attr(data-name); font-weight: 600; height: 0; overflow: hidden; visibility: hidden; }
 </style>

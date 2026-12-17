@@ -70,4 +70,21 @@ describe("Wahl", () => {
     await fireEvent.click(knopf("Heute"));
     expect(wert).toBe("heute");
   });
+
+  it("eine Spur um alle Optionen, die gefüllte Pille gleitet zur gewählten", async () => {
+    const { container } = render(Wahl, { optionen, wert: "gestern", name: "Tag" });
+    const gruppe = screen.getByRole("radiogroup", { name: "Tag" });
+    // jsdom kennt kein Layout: jede Option ist 80 breit und liegt 3 + 82 · i vom Rand der Spur
+    [...gruppe.querySelectorAll("button")].forEach((b, i) => {
+      Object.defineProperty(b, "offsetLeft", { value: 3 + 82 * i });
+      Object.defineProperty(b, "offsetWidth", { value: 80 });
+    });
+    const pille = container.querySelector(".pille");
+    await fireEvent.click(knopf("Datum"));
+    expect(pille.style.transform).toBe("translateX(167px)");
+    expect(pille.style.width).toBe("80px");
+    expect(gruppe.classList.contains("gemessen")).toBe(true);
+    // Die Pille ist eine, nicht eine Füllung je Option
+    expect(container.querySelectorAll(".pille")).toHaveLength(1);
+  });
 });
