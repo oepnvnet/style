@@ -9,6 +9,13 @@ export const stufe = (anteil) => {
   return ganz >= 90 ? "gut" : ganz >= 82 ? "zaeh" : "schlecht";
 };
 
+/**
+ * Stufe einer einzelnen Fahrt nach ihrer Verspätung in Minuten, wie Tafel und Karte sie färben: 0 (oder früher)
+ * gut, 1 bis 9 zäh, ab 10 schlecht. Ohne Angabe (null) kam keine Zeit vom Fahrzeug: "ohne".
+ */
+export const stufeVerspaetung = (minuten) =>
+  minuten == null || !Number.isFinite(minuten) ? "ohne" : minuten >= 10 ? "schlecht" : minuten > 0 ? "zaeh" : "gut";
+
 /** n von 10: ab 9 gut, ab 7 zäh, darunter schlecht. */
 export const stufeVonZehn = (n) => (n >= 9 ? "gut" : n >= 7 ? "zaeh" : "schlecht");
 

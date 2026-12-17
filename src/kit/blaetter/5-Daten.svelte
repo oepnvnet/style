@@ -4,6 +4,8 @@
   import Zustand from "../../lib/Zustand.svelte";
   import Stunde from "../../lib/Stunde.svelte";
   import Fahrt from "../../lib/Fahrt.svelte";
+  import Fahrzeug from "../../lib/Fahrzeug.svelte";
+  import Fahrzeuglegende from "../../lib/Fahrzeuglegende.svelte";
   import Tagesverlauf from "../../lib/Tagesverlauf.svelte";
   import Tagesreihe from "../../lib/Tagesreihe.svelte";
   import Deutschlandkarte from "../../lib/Deutschlandkarte.svelte";
@@ -142,6 +144,11 @@
 
 <h3>Tagesreihe</h3>
 <div class="zeile" id="tagesreihe"><span class="was">Verfügbarkeit über 90 Tage</span><div class="probe breit"><Tagesreihe tage={REIHE} name="Seite" /></div></div>
+
+<h3>Fahrzeuge auf der Karte</h3>
+<div class="zeile" id="fahrzeuge"><span class="was">Nach Art: Fernzug, Regionalzug, S-Bahn, Tram, Bus</span><div class="probe"><Fahrzeug klasse="zug" art="ICE" /><Fahrzeug klasse="zug" art="RE" /><Fahrzeug klasse="sbahn" /><Fahrzeug klasse="stadtbahn" /><Fahrzeug klasse="bus" /></div></div>
+<div class="zeile"><span class="was">Nach Verspätung, gewählt</span><div class="probe"><Fahrzeug stufe="gut" /><Fahrzeug stufe="zaeh" /><Fahrzeug stufe="schlecht" /><Fahrzeug stufe="ohne" /><Fahrzeug stufe="zaeh" gewaehlt /></div></div>
+<div class="zeile" id="fahrzeuglegende"><span class="was">Legende</span><div class="probe breit"><Fahrzeuglegende /></div></div>
 
 <h3>Abfahrten</h3>
 <div class="zeile"><span class="was">Stunde</span><div class="probe"><Stunde stunde={14} /><Stunde stunde={14} klein /><span class="zu">am Handy</span></div></div>

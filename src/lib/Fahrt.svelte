@@ -1,4 +1,6 @@
 <script>
+  import { stufeVerspaetung } from "./stufe.js";
+
   /**
    * Eine Abfahrt der Tafel. minute: "02". linie: "ICE 617". ziel: "München Hbf".
    * gleis und neuesGleis: bei einem Wechsel steht "Gleis 7 statt 8" da.
@@ -15,8 +17,7 @@
     const ort = neuesGleis ? `Gleis ${neuesGleis} statt ${gleis}` : gleis ? `Gleis ${gleis}` : "";
     const echtzeit = Number.isFinite(verspaetung);
     const wann = !echtzeit ? "ohne Echtzeit" : verspaetung > 0 ? `${verspaetung} ${verspaetung === 1 ? "Minute" : "Minuten"} später` : "pünktlich";
-    const stufe = !echtzeit ? "ohne" : verspaetung >= 10 ? "schlecht" : verspaetung > 0 ? "zaeh" : "gut";
-    return { text: ort ? `${ort}, ${wann}` : wann, stufe };
+    return { text: ort ? `${ort}, ${wann}` : wann, stufe: stufeVerspaetung(verspaetung) };
   });
 </script>
 
