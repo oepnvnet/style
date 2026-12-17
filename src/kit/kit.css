@@ -1,7 +1,8 @@
 /* Aufbau der Bausteinseite. Gehört nicht zu den Bausteinen selbst. */
 .kit { max-width: 1180px; margin: 0 auto; padding: 0 var(--a-5) var(--a-8); }
 .kit-kopf { display: flex; align-items: center; gap: var(--a-6); height: 76px; }
-.kit-kopf nav { display: flex; gap: var(--a-5); margin-right: auto; }
+.kit-kopf nav { display: flex; gap: var(--a-5); margin-right: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.kit-kopf nav a { flex: none; }
 .kit-kopf nav a { color: var(--tinte-2); font-weight: 500; text-decoration: none; height: var(--h); display: inline-flex; align-items: center; }
 .kit-kopf nav a:hover { color: var(--tinte); }
 
