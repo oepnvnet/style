@@ -4,7 +4,8 @@
 
   /**
    * Ein Wert je Tag oder je Stunde als Säulen, für 2 bis 366 Tage oder bis 72 Stunden.
-   * werte: [{ zeit, wert, text, stufe, blass, href }]. zeit: "2026-12-16" (Tag) oder "2026-12-16 08" (Stunde), in Reihe.
+   * werte: [{ zeit, wert, text, stufe, blass, href }]. zeit: "2026-12-16" (Tag), "2026-12-16 08" (Stunde) oder "08"
+   *   (eine Stunde über mehrere Tage), in Reihe.
    *   wert null: keine Daten, die Säule bleibt ein Strich. text: der Wert, wie er dasteht (sonst format(wert)).
    *   blass: wenige Daten, die Säule ist blass. href: die Säule führt dorthin.
    * art: "anteil" (Prozent; Achse von 70 % oder dem Zehner unter dem kleinsten Wert bis 100 %, Farbe nach Stufe) oder

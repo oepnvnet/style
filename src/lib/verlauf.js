@@ -1,11 +1,14 @@
 // Rechnungen für den Verlauf: welche Säule eine Beschriftung unter der Achse bekommt und wie eine Zeit heißt.
-// Eine Zeit ist ein Tag "2026-12-16" oder eine Stunde "2026-12-16 08".
+// Eine Zeit ist ein Tag "2026-12-16", eine Stunde "2026-12-16 08" oder eine Stunde ohne Tag "08" (über mehrere Tage
+// zusammengezählt).
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const WOCHENTAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
 /** Teile einer Zeit: { j, m, t, h } (h null bei einem Tag); null, wenn die Zeit keine ist. */
 export function teile(zeit) {
+  const nur = /^(\d{1,2})$/.exec(String(zeit ?? ""));
+  if (nur) return { j: null, m: null, t: null, h: +nur[1] };
   const x = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}))?/.exec(String(zeit ?? ""));
   return x ? { j: +x[1], m: +x[2], t: +x[3], h: x[4] == null ? null : +x[4] } : null;
 }
@@ -16,6 +19,7 @@ const wochentag = (z) => new Date(Date.UTC(z.j, z.m - 1, z.t)).getUTCDay();
 export function zeitName(zeit) {
   const z = teile(zeit);
   if (!z) return String(zeit ?? "");
+  if (z.t == null) return `${z.h} Uhr`;
   const tag = `${z.t}. ${MONATE[z.m - 1]}`;
   return z.h == null ? `${WOCHENTAGE[wochentag(z)]}, ${tag}` : `${tag}, ${z.h} Uhr`;
 }
@@ -35,7 +39,7 @@ export function marken(zeiten, breite, abstand = 44) {
   const kurz = (x) => `${x.t}.${x.m}.`;
   if (stunden) {
     const schritt = [1, 2, 3, 6, 12, 24].find((s) => s * proSaeule >= abstand) ?? 24;
-    return z.flatMap((x, i) => (x.h % schritt === 0 ? [{ i, text: x.h === 0 ? kurz(x) : String(x.h) }] : []));
+    return z.flatMap((x, i) => (x.h % schritt === 0 ? [{ i, text: x.h === 0 && x.t != null ? kurz(x) : String(x.h) }] : []));
   }
   const regeln = [
     [1, () => true],

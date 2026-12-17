@@ -28,6 +28,12 @@ describe("verlauf.js", () => {
     expect(marken(z, 24 * 8).map((m) => m.text)).toEqual(["18", "17.12.", "6", "12"]);
   });
 
+  it("kennt Stunden ohne Tag", () => {
+    expect(zeitName("08")).toBe("8 Uhr");
+    const z = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
+    expect(marken(z, 24 * 8).map((m) => m.text)).toEqual(["0", "6", "12", "18"]);
+  });
+
   it("legt die Achse für Anteile ab 70 % oder tiefer, für Werte ab 0", () => {
     expect(achse([91, 85], "anteil")).toEqual({ unten: 70, oben: 100 });
     expect(achse([91, 63.5], "anteil")).toEqual({ unten: 60, oben: 100 });
