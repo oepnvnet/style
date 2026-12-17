@@ -61,6 +61,11 @@ describe("Balkenliste", () => {
     expect(onwahl).toHaveBeenCalledWith({ name: "Bonn", wert: 2 });
   });
 
+  it("gibt langen Namen mit breit mehr Platz", () => {
+    const { container } = render(Balkenliste, { zeilen: [{ name: "Köln Messe/Deutz Bf → Köln Hbf", wert: 1 }], breit: true });
+    expect(container.querySelector(".balkenliste").classList.contains("breit")).toBe(true);
+  });
+
   it("ohne href und onwahl ist keine Zeile bedienbar", () => {
     render(Balkenliste, { zeilen: [{ name: "a", wert: 1 }] });
     expect(screen.queryAllByRole("button")).toHaveLength(0);

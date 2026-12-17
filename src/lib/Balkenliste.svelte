@@ -10,8 +10,9 @@
    * anzahl: so viele Zeilen, bevor der Knopf „Alle … zeigen“ den Rest zeigt. menge: das Wort im Knopf („Linien“).
    * bis: der Wert am rechten Ende der Balken; Vorgabe der größte Wert, für Anteile 100. Werte unter 0 haben keinen Balken.
    * onwahl(zeile): Zeilen ohne href werden Knöpfe und melden die Wahl.
+   * breit: lange Namen (Strecken „A → B“, Bahnhöfe mit Zusatz) bekommen bis zu 24 em statt 14 em.
    */
-  let { zeilen = [], ordnung = "absteigend", anzahl = 8, menge = "Einträge", bis = null, format = zahl, onwahl, ...rest } = $props();
+  let { zeilen = [], ordnung = "absteigend", anzahl = 8, menge = "Einträge", bis = null, format = zahl, onwahl, breit = false, ...rest } = $props();
 
   function zahl(w) {
     return Number(w).toLocaleString("de-DE", { maximumFractionDigits: 1 });
@@ -30,7 +31,7 @@
   const sichtbar = $derived(alle || !gekuerzt ? sortiert : sortiert.slice(0, anzahl));
 </script>
 
-<div class="balkenliste" {...rest}>
+<div class="balkenliste" class:breit {...rest}>
   <ul>
     {#each sichtbar as z, i (z.name + "\n" + i)}
       {@const text = z.text ?? format(z.wert)}
@@ -62,6 +63,7 @@
   ul { list-style: none; margin: 0; padding: 0; }
   .zeile { width: 100%; height: 40px; display: grid; grid-template-columns: minmax(0, 14em) minmax(40px, 1fr) minmax(3.5em, max-content);
     gap: var(--a-3); align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; }
+  .breit .zeile { grid-template-columns: minmax(0, 24em) minmax(40px, 1fr) minmax(3.5em, max-content); }
   .wahl { height: 44px; cursor: pointer; border-radius: var(--a-2); }
   .wahl:hover .name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-color: var(--linie-2); }
   .wahl:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }
@@ -77,7 +79,7 @@
   .mehr { margin-top: var(--a-2); margin-left: -6px; }
   /* Auf Telefonen Name und Wert in einer Zeile, der Balken darunter über die ganze Breite: so bleibt der Name lesbar */
   @media (max-width: 480px) {
-    .zeile, .wahl { height: auto; min-height: 44px; padding: var(--a-2) 0; grid-template-columns: minmax(0, 1fr) max-content;
+    .zeile, .wahl, .breit .zeile { height: auto; min-height: 44px; padding: var(--a-2) 0; grid-template-columns: minmax(0, 1fr) max-content;
       grid-template-areas: "name wert" "bahn bahn"; row-gap: var(--a-1); }
     .name { grid-area: name; }
     .wert { grid-area: wert; }
