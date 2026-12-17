@@ -8,7 +8,8 @@
    * orte: [{ name, lon, lat, anteil, gewicht, rang }], gewicht 1, 2 oder 3.
    * Orte mit einem gewicht ab beschriften (Vorgabe 3) tragen ihren Namen. rang (etwa die Einwohnerzahl) sagt,
    * wer bei Gedränge zuerst beschriftet wird; ohne rang zählt das gewicht, dann die Reihenfolge in orte.
-   * gewaehlt: Name des Orts mit Ring. onwahl(ort) meldet Klick, Enter und Leertaste.
+   * gewaehlt: Name des Orts mit Ring; er trägt immer seinen Namen, andere Beschriftungen weichen ihm.
+   * onwahl(ort) meldet Klick, Enter und Leertaste.
    * Beschriftungen stehen rechts vom Punkt. Liefe eine dort aus der Karte, über einen Punkt (welchen auch immer) oder
    * näher als 8 Pixel an eine andere Beschriftung, weicht sie nach links, oben oder unten aus; geht nichts davon, entfällt sie.
    * Der Ort behält dann seinen Namen im Titel. beschriftungLinks: Namen, deren Beschriftung immer links steht.
@@ -79,16 +80,24 @@
     const luft = 8 * pixel;
     const mitLuft = ([x0, y0, x1, y1]) => [x0 - luft, y0 - luft, x1 + luft, y1 + luft];
     const fertig = [];
-    // Wichtige Orte zuerst: rang, dann gewicht, dann die Reihenfolge in orte. Die Wahl eines Orts ändert daran nichts.
+    // Der gewählte Ort zuerst, er behält seinen Namen immer, auch mit kleinem gewicht; die anderen weichen ihm.
+    // Danach die wichtigen Orte: rang, dann gewicht, dann die Reihenfolge in orte.
     const wert = (p) => [p.ort.rang ?? -Infinity, p.ort.gewicht ?? 1, -orte.indexOf(p.ort)];
     const vor = (a, b) => { const [x, y] = [wert(a), wert(b)]; return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
-    const kandidaten = punkte.filter((p) => (p.ort.gewicht ?? 1) >= beschriften).sort(vor);
+    const erster = punkte.find((p) => p.ort.name === gewaehlt);
+    const kandidaten = [...(erster ? [erster] : []), ...punkte.filter((p) => p !== erster && (p.ort.gewicht ?? 1) >= beschriften).sort(vor)];
     for (const p of kandidaten) {
-      const moeglich = lagen(p, breite(`${p.ort.name} ${p.wert}`))
+      const alle = lagen(p, breite(`${p.ort.name} ${p.wert}`))
         .filter((l) => !beschriftungLinks.includes(p.ort.name) || l.seite === "links")
-        .filter((l) => innen(l.feld))
+        .filter((l) => innen(l.feld));
+      let moeglich = alle
         .filter((l) => !punkte.some((q) => q !== p && ueberlapp(l.feld, punktfeld(q)) > 0))
         .filter((l) => !fertig.some((f) => ueberlapp(mitLuft(l.feld), f.feld) > 0));
+      // Findet der gewählte Ort keine freie Lage, nimmt er die, die am wenigsten von anderen Punkten verdeckt
+      if (!moeglich.length && p === erster) {
+        const verdeckt = (l) => punkte.reduce((s, q) => s + (q !== p ? ueberlapp(l.feld, punktfeld(q)) : 0), 0);
+        moeglich = alle.length ? [alle.reduce((a, b) => (verdeckt(b) < verdeckt(a) || (verdeckt(b) === verdeckt(a) && b.vorzug < a.vorzug) ? b : a))] : [];
+      }
       if (!moeglich.length) continue;
       const beste = moeglich.reduce((a, b) => (b.vorzug < a.vorzug ? b : a));
       fertig.push({ ...p, ...beste });

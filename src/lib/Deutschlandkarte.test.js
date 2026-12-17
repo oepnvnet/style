@@ -182,8 +182,20 @@ describe("Deutschlandkarte", () => {
     it("setzt die Beschriftungen bei jedem Zeichnen gleich", () => {
       const lage = () => namen(render(Deutschlandkarte, { orte: RUHR, gewaehlt: "Bochum" }).container).map((t) => [t.textContent, t.getAttribute("x"), t.getAttribute("y"), t.getAttribute("text-anchor")]);
       expect(lage()).toEqual(lage());
-      const ohneWahl = namen(render(Deutschlandkarte, { orte: RUHR }).container).map((t) => [t.textContent, t.getAttribute("x"), t.getAttribute("y"), t.getAttribute("text-anchor")]);
-      expect(lage()).toEqual(ohneWahl);
+    });
+
+    it("der gewählte Ort behält im Gedränge seinen Namen, kleinere Beschriftungen weichen (#3)", () => {
+      // Ohne Wahl fällt Bochum zwischen Essen und Dortmund weg
+      expect(namen(render(Deutschlandkarte, { orte: RUHR }).container).map((t) => t.textContent.split(" ")[0])).not.toContain("Bochum");
+      for (const gewaehlt of ["Bochum", "Gelsenkirchen", "Wuppertal"]) {
+        const texte = namen(render(Deutschlandkarte, { orte: RUHR, gewaehlt }).container);
+        expect(texte.map((t) => t.textContent.split(" ")[0])).toContain(gewaehlt);
+        const felder = texte.map(feld);
+        for (const [i, a] of felder.entries()) for (const b of felder.slice(i + 1)) expect(schnitt(a, b)).toBe(false);
+      }
+      // Auch ein kleiner Ort, der sonst nie beschriftet wird
+      const klein = [...RUHR, { name: "Herne", lon: 7.22, lat: 51.54, anteil: 90, gewicht: 1 }];
+      expect(namen(render(Deutschlandkarte, { orte: klein, gewaehlt: "Herne" }).container).map((t) => t.textContent.split(" ")[0])).toContain("Herne");
     });
 
     it("beschriftet auf Wunsch auch mittlere Orte", () => {
