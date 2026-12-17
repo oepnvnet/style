@@ -37,6 +37,7 @@ export { default as Wahl } from "./Wahl.svelte";
 export { default as ZehnPunkte } from "./ZehnPunkte.svelte";
 export { default as Zaehler } from "./Zaehler.svelte";
 export { default as Zeitfenster } from "./Zeitfenster.svelte";
+export { default as Zeitleiste } from "./Zeitleiste.svelte";
 export { default as Zeichen } from "./Zeichen.svelte";
 export { default as Zurueck } from "./Zurueck.svelte";
 export { default as Zustand } from "./Zustand.svelte";
