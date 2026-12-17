@@ -1,6 +1,7 @@
 <script>
   import { prozent, stufe } from "./stufe.js";
   import { achse, marken, zeitName } from "./verlauf.js";
+  import { spaet } from "./spaet.js";
 
   /**
    * Ein Wert je Tag oder je Stunde als Säulen, für 2 bis 366 Tage oder bis 72 Stunden.
@@ -8,8 +9,9 @@
    *   (eine Stunde über mehrere Tage), in Reihe.
    *   wert null: keine Daten, die Säule bleibt ein Strich. text: der Wert, wie er dasteht (sonst format(wert)).
    *   blass: wenige Daten, die Säule ist blass. href: die Säule führt dorthin.
-   * art: "anteil" (Prozent; ehrliche Achse von 0 bis 100 % mit 50-%-Marke, Farbe nach Stufe und kurzer Zeile darunter) oder
-   *   "wert" (Minuten, Anzahlen; Achse von 0 bis zum größten Wert, grau).
+   * art: "anteil" (wert ist der pünktliche Anteil in Prozent; gezeichnet wird, was zu spät kam oder ausfiel, 100 minus
+   *   wert, von 0 bis zu einer runden Obergrenze mit „zu spät“ daran, Farbe nach der Stufe des pünktlichen Anteils und
+   *   kurzer Zeile darunter) oder "wert" (Minuten, Anzahlen; Achse von 0 bis zum größten Wert, grau).
    * gewaehlt: die Zeit der gewählten Säule; die anderen werden blass. onwahl(eintrag): die Säulen sind Knöpfe.
    * legende: false blendet die Farben-Zeile bei Anteilen aus (Vorgabe: true).
    * Unter der Achse stehen so viele Tage oder Stunden, wie Platz haben.
@@ -18,15 +20,18 @@
 
   const fmt = $derived(format ?? (art === "anteil" ? (w) => prozent(w) : (w) => Number(w).toLocaleString("de-DE", { maximumFractionDigits: 1 })));
   const da = (e) => e != null && Number.isFinite(e.wert);
-  const a = $derived(achse(werte.filter(da).map((e) => e.wert), art));
+  // Bei Anteilen steht die Säule für den Rest zu 100 %: was zu spät kam oder ausfiel
+  const hoch = (w) => (art === "anteil" ? spaet(w) : w);
+  const a = $derived(achse(werte.filter(da).map((e) => hoch(e.wert)), art));
   const saeulen = $derived(
     werte.map((e, i) => {
       const name = zeitName(e?.zeit);
       if (!da(e)) return { i, e, leer: true, wort: `${name}: keine Daten` };
-      const text = e.text ?? fmt(e.wert);
-      const anteil = (Math.max(a.unten, Math.min(a.oben, e.wert)) - a.unten) / (a.oben - a.unten);
+      const w = hoch(e.wert);
+      const text = art === "anteil" ? `${prozent(w)} zu spät` : e.text ?? fmt(e.wert);
+      const anteil = (Math.max(a.unten, Math.min(a.oben, w)) - a.unten) / (a.oben - a.unten);
       // Eine Säule knapp über 0 bleibt als schmaler Streifen sichtbar; genau 0 bleibt 0
-      const hoehe = e.wert > a.unten ? Math.max(2, anteil * 100) : 0;
+      const hoehe = w > a.unten ? Math.max(2, anteil * 100) : 0;
       return { i, e, text, hoehe, wort: `${name}: ${text}`, stufe: e.stufe ?? (art === "anteil" ? stufe(e.wert) : "") };
     }),
   );
@@ -50,9 +55,14 @@
 
 <div class="verlauf" {...rest}>
   <div class="achse" aria-hidden="true">
-    <span>{fmt(a.oben)}</span>
-    {#if art === "anteil"}<span class="mitte">{prozent(50)}</span>{/if}
-    <span>{fmt(a.unten)}</span>
+    {#if art === "anteil"}
+      <span>{prozent(a.oben)}<small>zu spät</small></span>
+      <span class="mitte">{prozent(a.oben / 2)}</span>
+      <span>{prozent(0)}</span>
+    {:else}
+      <span>{fmt(a.oben)}</span>
+      <span>{fmt(a.unten)}</span>
+    {/if}
   </div>
   <div class="saeulen" bind:this={flaeche} class:dicht={fuge === 0} role="group" aria-label="Verlauf" style:--n={n} style:--fuge="{fuge}px">
     {#if art === "anteil"}<i class="halb" aria-hidden="true"></i>{/if}
@@ -96,6 +106,7 @@
   .achse span { position: absolute; right: 0; top: -8px; }
   .achse span.mitte { top: calc(50% - 8px); color: var(--tinte-3); }
   .achse span:last-child { top: auto; bottom: -8px; }
+  .achse small { display: block; font-size: 11px; line-height: 14px; color: var(--tinte-3); text-align: right; }
 
   .spalte { position: relative; z-index: 1; display: flex; align-items: flex-end; height: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; }
   a.spalte, button.spalte { cursor: pointer; }

@@ -147,7 +147,7 @@
 <div class="zeile"><span class="was">Zustand</span><div class="probe"><Zustand stufe="gut">in Betrieb</Zustand><Zustand stufe="zaeh">zeitweise</Zustand><Zustand stufe="schlecht">außer Betrieb</Zustand></div></div>
 
 <h3>Tagesverlauf</h3>
-<div class="zeile" id="tagesverlauf"><span class="was">Pünktlich je Stunde</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
+<div class="zeile" id="tagesverlauf"><span class="was">Zu spät je Stunde, bis zur runden Grenze</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
 <div class="zeile" id="tagesverlauf-alternative"><span class="was">Vorschlag: nur Stunden unter 90 % farbig</span><div class="probe breit nurzaeh"><Tagesverlauf werte={WERTE} /></div></div>
 <div class="zeile"><span class="was">Früher Morgen, erst sieben Stunden</span><div class="probe breit"><Tagesverlauf werte={WERTE.slice(0, 7)} /></div></div>
 <div class="zeile" id="tagesverlauf-ab"><span class="was">Die letzten 24 Stunden, ab 6 Uhr</span><div class="probe breit"><Tagesverlauf werte={WERTE} ab={6} /></div></div>
@@ -193,7 +193,7 @@
 <h3>Werte</h3>
 <div class="zeile" id="balkenliste"><span class="was">Balkenliste, Minuten je Linie</span><div class="probe breit"><Balkenliste zeilen={LINIEN} format={minuten} menge="Linien" anzahl={6} /></div></div>
 <div class="zeile"><span class="was">Pünktlichkeit mit Stufe, Verweise</span><div class="probe breit"><Balkenliste zeilen={LINIEN.slice(0, 4).map((l, i) => ({ name: l.name, wert: 96 - i * 6, text: `${96 - i * 6} %`, stufe: ["gut", "gut", "zaeh", "schlecht"][i], href: "#balkenliste" }))} bis={100} /></div></div>
-<div class="zeile" id="verlauf"><span class="was">Verlauf, 60 Tage, Sonntage blass</span><div class="probe breit"><Verlauf werte={SECHZIG} /></div></div>
+<div class="zeile" id="verlauf"><span class="was">Verlauf, zu spät je Tag, 60 Tage, Sonntage blass</span><div class="probe breit"><Verlauf werte={SECHZIG} /></div></div>
 <div class="zeile"><span class="was">Verlauf, Minuten je Stunde</span><div class="probe breit"><Verlauf werte={VIERUNDZWANZIG} art="wert" format={minuten} /></div></div>
 <div class="zeile" id="kreuztabelle"><span class="was">Kreuztabelle, Stunde × Wochentag</span><div class="probe breit"><Kreuztabelle zeilen={STUNDEN} spalten={WOCHENTAGE} werte={KREUZ} ecke="%" /></div></div>
 

@@ -36,26 +36,30 @@ describe("verlauf.js", () => {
     expect(marken(z, 24 * 8).map((m) => m.text)).toEqual(["0", "6", "12", "18"]);
   });
 
-  it("legt die Achse immer ab 0 an: Anteile von 0 bis 100 %, Werte von 0 bis zum größten Wert", () => {
-    expect(achse([91, 85], "anteil")).toEqual({ unten: 0, oben: 100 });
-    expect(achse([91, 63.5], "anteil")).toEqual({ unten: 0, oben: 100 });
+  it("legt die Achse immer ab 0 an: zu spät bis zur kleinsten runden Grenze, Werte bis zum größten Wert", () => {
+    expect(achse([9, 15], "anteil")).toEqual({ unten: 0, oben: 20 });
+    expect(achse([9, 36.5], "anteil")).toEqual({ unten: 0, oben: 40 });
+    expect(achse([2], "anteil")).toEqual({ unten: 0, oben: 10 });
+    expect(achse([70], "anteil")).toEqual({ unten: 0, oben: 80 });
     expect(achse([2, 7.5], "wert")).toEqual({ unten: 0, oben: 7.5 });
     expect(achse([], "wert")).toEqual({ unten: 0, oben: 1 });
   });
 });
 
 describe("Verlauf", () => {
-  it("zeichnet je Tag eine Säule ab 0 %, färbt Anteile nach Stufe und verzichtet auf schwebende Zahlen", () => {
+  it("zeichnet je Tag den Teil, der zu spät kam, ab 0 %, färbt nach der Stufe der Pünktlichkeit, ohne schwebende Zahlen", () => {
     const werte = [{ zeit: "2026-12-14", wert: 92 }, { zeit: "2026-12-15", wert: 80 }, { zeit: "2026-12-16", wert: null }];
     const { container } = render(Verlauf, { werte });
     const s = [...container.querySelectorAll(".spalte")];
-    expect(s.map((x) => x.getAttribute("aria-label"))).toEqual([`Mo, 14. Dezember: 92${P}`, `Di, 15. Dezember: 80${P}`, "Mi, 16. Dezember: keine Daten"]);
+    expect(s.map((x) => x.getAttribute("aria-label"))).toEqual([`Mo, 14. Dezember: 8${P} zu spät`, `Di, 15. Dezember: 20${P} zu spät`, "Mi, 16. Dezember: keine Daten"]);
     expect(s[0].querySelector(".saeule").classList.contains("gut")).toBe(true);
     expect(s[1].querySelector(".saeule").classList.contains("schlecht")).toBe(true);
     expect(s[2].querySelector(".ohne")).not.toBeNull();
     expect(container.querySelector("em")).toBeNull();
-    expect(s[0].querySelector(".saeule").style.height).toBe("92%");
-    expect([...container.querySelectorAll(".achse span")].map((x) => x.textContent)).toEqual([`100${P}`, `50${P}`, `0${P}`]);
+    // 8 % und 20 % zu spät: die Achse reicht bis 20 %, der schlechtere Tag ist die volle Säule
+    expect(s[0].querySelector(".saeule").style.height).toBe("40%");
+    expect(s[1].querySelector(".saeule").style.height).toBe("100%");
+    expect([...container.querySelectorAll(".achse span")].map((x) => x.textContent)).toEqual([`20${P}zu spät`, `10${P}`, `0${P}`]);
     expect(container.querySelector(".farben").textContent.replace(/\s+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
   });
 

@@ -2,6 +2,8 @@
 // Eine Zeit ist ein Tag "2026-12-16", eine Stunde "2026-12-16 08" oder eine Stunde ohne Tag "08" (über mehrere Tage
 // zusammengezählt).
 
+import { spaetOben } from "./spaet.js";
+
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const WOCHENTAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -59,12 +61,13 @@ export function marken(zeiten, breite, abstand = 44) {
 }
 
 /**
- * Die Achse von unten nach oben: { unten, oben }. Säulen beginnen immer bei 0: Anteile von 0 bis 100 %,
- * andere Werte von 0 bis zum größten Wert (ohne Wert über 0 bis 1).
+ * Die Achse von unten nach oben: { unten, oben }. Säulen beginnen immer bei 0. Anteile (hier schon der Teil, der zu
+ * spät kam) bis zur kleinsten runden Obergrenze, die reicht (spaetOben); andere Werte bis zum größten Wert (ohne Wert
+ * über 0 bis 1).
  */
 export function achse(werte, art) {
   const w = werte.filter(Number.isFinite);
-  if (art === "anteil") return { unten: 0, oben: 100 };
+  if (art === "anteil") return { unten: 0, oben: spaetOben(w) };
   const oben = Math.max(0, ...w);
   return { unten: 0, oben: oben > 0 ? oben : 1 };
 }

@@ -1,10 +1,13 @@
 <script>
   import { stufe, prozent } from "./stufe.js";
+  import { spaet, spaetOben } from "./spaet.js";
 
   /**
-   * Der Tag in 24 Säulen. werte: je Stunde { anteil } in Prozent. Die Höhe ist der pünktliche Anteil auf einer
-   * ehrlichen Achse von 0 bis 100 %; 0 %, 50 % und 100 % stehen links daran. Die Farbe folgt überall denselben drei
-   * Stufen; unter den Stunden steht eine kurze Zeile, was die Farben heißen (und bei laufenden 24 Stunden der Zeitraum).
+   * Der Tag in 24 Säulen. werte: je Stunde { anteil }, der pünktliche Anteil in Prozent. Die Höhe ist, was zu spät kam
+   * oder ausfiel (100 minus anteil), von 0 bis zu einer runden Obergrenze, die gerade reicht (spaet.js): so ist die
+   * Stunde mit den meisten Verspätungen die höchste Säule. Links stehen 0 %, die Mitte und die Obergrenze mit „zu spät“.
+   * Die Farbe folgt dem pünktlichen Anteil in denselben drei Stufen wie überall; unter den Stunden steht eine kurze
+   * Zeile, was die Farben heißen (und bei laufenden 24 Stunden der Zeitraum).
    * wahlbar: die Säulen sind Knöpfe und wählen ein Fenster von drei Stunden; gewaehlt ist dessen erste Stunde oder null.
    * onwahl(stunde) meldet die neue Wahl.
    * Stunden ohne Wert (fehlt am Ende, null oder ohne anteil) bleiben leer; ohne jeden Wert steht „Noch keine Daten“ über der Achse.
@@ -18,15 +21,15 @@
   const uhr = (i) => (((ab + i) % 24) + 24) % 24;
 
   const da = (w) => w != null && Number.isFinite(w.anteil);
-  const anteil = (h) => Math.max(0, Math.min(100, werte[h].anteil));
   const stunden = $derived(Array.from({ length: 24 }, (_, h) => h).filter((h) => da(werte[h])));
+  const oben = $derived(spaetOben(stunden.map((h) => spaet(werte[h].anteil))));
   const saeulen = $derived(
     Array.from({ length: 24 }, (_, h) => {
       if (!da(werte[h])) return { h, uhr: uhr(h), leer: true, wort: `${uhr(h)} Uhr: keine Daten` };
-      const p = anteil(h);
+      const s = spaet(werte[h].anteil);
       // Eine Säule knapp über 0 % bleibt als schmaler Streifen sichtbar
-      const hoehe = p > 0 ? Math.max(2, p) : 0;
-      return { h, uhr: uhr(h), stufe: stufe(werte[h].anteil), hoehe, wort: `${uhr(h)} Uhr: ${prozent(werte[h].anteil)} pünktlich` };
+      const hoehe = s > 0 ? Math.max(2, (s / oben) * 100) : 0;
+      return { h, uhr: uhr(h), stufe: stufe(werte[h].anteil), hoehe, wort: `${uhr(h)} Uhr: ${prozent(s)} zu spät` };
     }),
   );
   const leer = $derived(!stunden.length);
@@ -53,8 +56,8 @@
 </script>
 
 <div class="tagesverlauf" {...rest}>
-  <div class="achse" aria-hidden="true"><span>{prozent(100)}</span><span class="mitte">{prozent(50)}</span><span>{prozent(0)}</span></div>
-  <div class="saeulen" bind:this={gruppe} role="group" aria-label={wahlbar ? "Stunden wählen" : "Pünktlich je Stunde"}>
+  <div class="achse" aria-hidden="true"><span class="oben">{prozent(oben)}<small>zu spät</small></span><span class="mitte">{prozent(oben / 2)}</span><span>{prozent(0)}</span></div>
+  <div class="saeulen" bind:this={gruppe} role="group" aria-label={wahlbar ? "Stunden wählen" : "Zu spät je Stunde"}>
     <i class="halb" aria-hidden="true"></i>
     {#each saeulen as s}
       {#if wahlbar}
@@ -94,17 +97,18 @@
 </div>
 
 <style>
-  /* Links die Achse von 0 bis 100 %, rechts die Säulen und darunter die Stunden */
-  .tagesverlauf { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--a-2); padding-top: var(--a-2); }
+  /* Links die Achse von 0 bis zur Obergrenze, rechts die Säulen und darunter die Stunden */
+  .tagesverlauf { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: var(--a-2); padding-top: var(--a-2); }
   .saeulen, .stunden { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: var(--a-1); }
   .saeulen { height: 112px; position: relative; border-top: 1px dashed var(--linie-2); border-bottom: 1px solid var(--linie-2); }
   .halb { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--linie); pointer-events: none; }
   .stunden { grid-column: 2; }
-  /* 100 %, 50 % und 0 % stehen mittig auf ihrer Linie */
+  /* Obergrenze, Mitte und 0 % stehen mittig auf ihrer Linie; „zu spät“ steht unter der Obergrenze */
   .achse { position: relative; height: 112px; font-size: 12px; line-height: 16px; color: var(--tinte-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .achse span { position: absolute; right: 0; top: -8px; }
   .achse span.mitte { top: calc(50% - 8px); color: var(--tinte-3); }
   .achse span:last-child { top: auto; bottom: -8px; }
+  .achse small { display: block; font-size: 11px; line-height: 14px; color: var(--tinte-3); text-align: right; }
 
   .spalte { position: relative; z-index: 1; display: flex; align-items: flex-end; height: 100%; min-width: 0; padding: 0; border: 0; background: none; border-radius: var(--r-saeule) var(--r-saeule) 0 0; }
   button.spalte { cursor: pointer; }

@@ -15,35 +15,39 @@ const wahlbar = (props = {}) => {
 };
 
 describe("Tagesverlauf", () => {
-  it("zeichnet 24 Säulen, hoch nach dem pünktlichen Anteil auf der ehrlichen Achse 0 bis 100 %, farbig nach Stufe", () => {
-    // Die volle Stunde ist die beste: wäre die Höhe die Last, stünde 17 Uhr am höchsten
+  it("zeichnet 24 Säulen ab 0, hoch nach dem Teil, der zu spät kam, bis zu einer runden Obergrenze, farbig nach Stufe", () => {
+    // 17 Uhr ganz pünktlich, 3 Uhr 27 % zu spät: die Achse reicht bis 30 %, nicht bis 100 %
     const werte = WERTE.map((w, h) => (h === 17 ? { anteil: 100, last: 0.1 } : h === 3 ? { anteil: 73, last: 1 } : w));
     const { container } = render(Tagesverlauf, { werte });
     const saeulen = [...container.querySelectorAll(".saeule")];
     expect(saeulen).toHaveLength(24);
-    expect(saeulen[17].style.height).toBe("100%");
-    expect(parseFloat(saeulen[3].style.height)).toBeCloseTo(73);
-    expect(parseFloat(saeulen[0].style.height)).toBeCloseTo(95);
+    expect(saeulen[17].style.height).toBe("0%");
+    expect(parseFloat(saeulen[3].style.height)).toBeCloseTo(90);
+    expect(parseFloat(saeulen[0].style.height)).toBeCloseTo((5 / 30) * 100);
+    // Die Stunde mit den meisten Verspätungen ist die höchste Säule
+    const hoehen = saeulen.map((s) => parseFloat(s.style.height));
+    expect(hoehen.indexOf(Math.max(...hoehen))).toBe(3);
     expect(saeulen[0].classList.contains("gut")).toBe(true); // 95 %
     expect(saeulen[16].classList.contains("zaeh")).toBe(true); // 83 %
     expect(saeulen[3].classList.contains("schlecht")).toBe(true); // 73 %
-    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([p(100), p(50), p(0)]);
+    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([`${p(30)}zu spät`, p(15), p(0)]);
     expect(container.querySelector(".farben").textContent.replace(/\s+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
   });
 
-  it("bleibt auch an einem schlechten Tag auf der Achse 0 bis 100 % und zeigt niedrige Werte sichtbar an", () => {
-    const werte = WERTE.map((w, h) => (h === 8 ? { anteil: 1 } : w));
+  it("reicht an einem schlechten Tag bis 100 % und zeigt kleine Werte sichtbar an", () => {
+    const werte = WERTE.map((w, h) => (h === 8 ? { anteil: 1 } : h === 9 ? { anteil: 99.9 } : w));
     const { container } = render(Tagesverlauf, { werte });
-    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([p(100), p(50), p(0)]);
-    expect(container.querySelectorAll(".saeule")[8].style.height).toBe("2%");
+    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([`${p(100)}zu spät`, p(50), p(0)]);
+    expect(container.querySelectorAll(".saeule")[8].style.height).toBe("99%");
+    expect(container.querySelectorAll(".saeule")[9].style.height).toBe("2%");
   });
 
   it("nennt jede Stunde im Titel und verzichtet auf schwebende Zahlen über den Säulen", () => {
     const werte = WERTE.map((w, h) => (h === 6 ? { anteil: 75, last: 0.2 } : w));
     const { container } = render(Tagesverlauf, { werte });
     const spalten = within(container).getAllByRole("img");
-    expect(spalten[17].getAttribute("aria-label")).toBe(`17 Uhr: ${p(79)} pünktlich`);
-    expect(spalten[17].getAttribute("title")).toBe(`17 Uhr: ${p(79)} pünktlich`);
+    expect(spalten[17].getAttribute("aria-label")).toBe(`17 Uhr: ${p(21)} zu spät`);
+    expect(spalten[17].getAttribute("title")).toBe(`17 Uhr: ${p(21)} zu spät`);
     expect(container.querySelectorAll("em")).toHaveLength(0);
     expect(within(container).queryAllByRole("button")).toHaveLength(0);
   });
