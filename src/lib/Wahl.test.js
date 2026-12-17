@@ -87,4 +87,23 @@ describe("Wahl", () => {
     // Die Pille ist eine, nicht eine Füllung je Option
     expect(container.querySelectorAll(".pille")).toHaveLength(1);
   });
+  it("rollt die Spur, bis die gewählte Option ganz zu sehen ist", () => {
+    // jsdom misst nichts: jede Option 100 px breit nebeneinander, die Spur 250 px breit
+    const vier = [...optionen, { wert: "woche", name: "Woche" }];
+    const P = HTMLElement.prototype;
+    const alt = ["offsetLeft", "offsetWidth", "clientWidth", "scrollLeft"].map((k) => [k, Object.getOwnPropertyDescriptor(P, k) ?? Object.getOwnPropertyDescriptor(Element.prototype, k)]);
+    const rolle = new WeakMap();
+    Object.defineProperty(P, "offsetLeft", { configurable: true, get() { return this.tagName === "BUTTON" ? ([...this.parentElement.children].indexOf(this) - 1) * 100 : 0; } });
+    Object.defineProperty(P, "offsetWidth", { configurable: true, get() { return this.tagName === "BUTTON" ? 100 : 0; } });
+    Object.defineProperty(P, "clientWidth", { configurable: true, get() { return this.getAttribute("role") === "radiogroup" ? 250 : 0; } });
+    Object.defineProperty(P, "scrollLeft", { configurable: true, get() { return rolle.get(this) ?? 0; }, set(w) { rolle.set(this, w); } });
+    try {
+      render(Wahl, { optionen: vier, wert: "woche", name: "Zeitraum" });
+      const spur = screen.getByRole("radiogroup");
+      // Woche liegt bei 300 bis 400 px: die Spur rollt so weit, dass ihr rechter Rand zu sehen ist
+      expect(spur.scrollLeft).toBe(400 + 4 - 250);
+    } finally {
+      for (const [k, d] of alt) d ? Object.defineProperty(P, k, d) : delete P[k];
+    }
+  });
 });

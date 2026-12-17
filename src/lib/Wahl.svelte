@@ -4,7 +4,7 @@
   /**
    * Eine von wenigen, etwa Gestern, Heute, Datum. Alle Optionen liegen in einer umrandeten Spur so hoch und rund wie
    * ein Feld; die gewählte ist die gefüllte Pille darin, die beim Wechsel zur neuen Option gleitet (bei reduzierter
-   * Bewegung springt sie). Wird es eng, rollt die Spur waagrecht.
+   * Bewegung springt sie). Wird es eng, rollt die Spur waagrecht, und die gewählte Option steht immer ganz im Bild.
    * optionen: Liste aus { wert, name }. wert: die gewählte Option, bindbar.
    * name: Name der Gruppe für Vorleser. onwahl(wert) läuft nach jeder Wahl. Pfeiltasten wechseln die Wahl.
    */
@@ -24,10 +24,20 @@
     if (neu?.links !== pille?.links || neu?.breite !== pille?.breite) pille = neu;
   }
 
+  // Rollt die Spur, bis die gewählte Option ganz zu sehen ist: sonst stünde die Wahl auf schmalen Schirmen außerhalb
+  function zeige() {
+    const b = gewaehlt >= 0 ? gruppe?.children[gewaehlt + 1] : null;
+    if (!b) return;
+    const links = b.offsetLeft, rechts = links + b.offsetWidth, rand = 4;
+    if (links - rand < gruppe.scrollLeft) gruppe.scrollLeft = Math.max(0, links - rand);
+    else if (rechts + rand > gruppe.scrollLeft + gruppe.clientWidth) gruppe.scrollLeft = rechts + rand - gruppe.clientWidth;
+  }
+
   $effect(() => {
     gewaehlt; optionen;
     untrack(() => {
       miss();
+      zeige();
       if (!gleitet && pille && typeof requestAnimationFrame === "function") requestAnimationFrame(() => (gleitet = true));
     });
   });
