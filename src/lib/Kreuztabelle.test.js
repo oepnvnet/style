@@ -28,9 +28,10 @@ describe("Kreuztabelle", () => {
     expect(texte(container)[0]).toEqual(["a", "0,5", "4", "6,2", "8"]);
   });
 
-  it("zeigt Zellen mit wenig Daten blass", () => {
+  it("zeigt Zellen mit wenig Daten blass und nennt bei Anteilen die Farben in einfachen Worten", () => {
     const { container } = render(Kreuztabelle, { zeilen: ["a"], spalten: ["1", "2"], werte: [[{ wert: 90, blass: true }, { wert: 91 }]] });
     expect([...container.querySelectorAll("td")].map((td) => td.classList.contains("blass"))).toEqual([true, false]);
+    expect(container.querySelector(".farben").textContent.replace(/\s+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
   });
 
   it("macht Namen und Zellen mit href zu Verweisen", () => {

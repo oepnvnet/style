@@ -39,7 +39,10 @@ export function marken(zeiten, breite, abstand = 44) {
   const kurz = (x) => `${x.t}.${x.m}.`;
   if (stunden) {
     const schritt = [1, 2, 3, 6, 12, 24].find((s) => s * proSaeule >= abstand) ?? 24;
-    return z.flatMap((x, i) => (x.h % schritt === 0 ? [{ i, text: x.h === 0 && x.t != null ? kurz(x) : String(x.h) }] : []));
+    // Mehrere Tage in einer Reihe: um Mitternacht steht der neue Tag („17.12.“); bei einem einzelnen Tag einfach „0“
+    const tage = new Set(z.filter((x) => x.t != null).map((x) => `${x.j}-${x.m}-${x.t}`));
+    const mehrereTage = tage.size > 1;
+    return z.flatMap((x, i) => (x.h % schritt === 0 ? [{ i, text: x.h === 0 && x.t != null && mehrereTage ? kurz(x) : String(x.h) }] : []));
   }
   const regeln = [
     [1, () => true],
@@ -56,12 +59,12 @@ export function marken(zeiten, breite, abstand = 44) {
 }
 
 /**
- * Die Achse von unten nach oben: { unten, oben }. Anteile: von 70 % (oder dem Zehner unter dem kleinsten Wert) bis 100 %.
- * Andere Werte: von 0 bis zum größten Wert (ohne Wert über 0 bis 1).
+ * Die Achse von unten nach oben: { unten, oben }. Säulen beginnen immer bei 0: Anteile von 0 bis 100 %,
+ * andere Werte von 0 bis zum größten Wert (ohne Wert über 0 bis 1).
  */
 export function achse(werte, art) {
   const w = werte.filter(Number.isFinite);
-  if (art === "anteil") return { unten: Math.min(70, Math.floor(Math.min(100, ...w) / 10) * 10), oben: 100 };
+  if (art === "anteil") return { unten: 0, oben: 100 };
   const oben = Math.max(0, ...w);
   return { unten: 0, oben: oben > 0 ? oben : 1 };
 }

@@ -24,11 +24,14 @@ describe("Band", () => {
     expect(container.querySelector(".schluessel")).toBeNull();
   });
 
-  it("gibt jedem Balken die Länge seines Anteils von 100 und die Farbe seiner Stufe", () => {
+  it("gibt jedem Balken die Länge seines Anteils von 100, die Farbe seiner Stufe und zeigt die Achse 0 bis 100 %", () => {
     const { container } = render(Band, { teile: TEILE });
     const balken = [...container.querySelectorAll(".bahn i")];
     expect(balken.map((s) => s.style.width)).toEqual(["90.1%", "6%", "2.5%", "1.4%"]);
     expect(balken.map((s) => s.dataset.stufe)).toEqual(["gut", "zaeh", "schlecht", "neutral"]);
     expect(balken.map((s) => s.style.getPropertyValue("--f"))).toEqual(["var(--f-gut)", "var(--f-zaeh)", "var(--f-schlecht)", "var(--tinte-2)"]);
+    // Wert steht in derselben Skala direkt am Ende seines Balkens, darunter die Achse 0 % bis 100 %
+    expect(container.querySelector(".skala b").textContent).toBe(p("90,1"));
+    expect([...container.querySelectorAll(".achse .skala span")].map((s) => s.textContent)).toEqual([p(0), p(100)]);
   });
 });

@@ -15,39 +15,36 @@ const wahlbar = (props = {}) => {
 };
 
 describe("Tagesverlauf", () => {
-  it("zeichnet 24 Säulen, hoch nach dem pünktlichen Anteil auf der Achse 70 bis 100 %, farbig nach Stufe", () => {
+  it("zeichnet 24 Säulen, hoch nach dem pünktlichen Anteil auf der ehrlichen Achse 0 bis 100 %, farbig nach Stufe", () => {
     // Die volle Stunde ist die beste: wäre die Höhe die Last, stünde 17 Uhr am höchsten
     const werte = WERTE.map((w, h) => (h === 17 ? { anteil: 100, last: 0.1 } : h === 3 ? { anteil: 73, last: 1 } : w));
     const { container } = render(Tagesverlauf, { werte });
     const saeulen = [...container.querySelectorAll(".saeule")];
     expect(saeulen).toHaveLength(24);
     expect(saeulen[17].style.height).toBe("100%");
-    expect(parseFloat(saeulen[3].style.height)).toBeCloseTo(10);
-    expect(parseFloat(saeulen[0].style.height)).toBeCloseTo(((95 - 70) / 30) * 100);
+    expect(parseFloat(saeulen[3].style.height)).toBeCloseTo(73);
+    expect(parseFloat(saeulen[0].style.height)).toBeCloseTo(95);
     expect(saeulen[0].classList.contains("gut")).toBe(true); // 95 %
     expect(saeulen[16].classList.contains("zaeh")).toBe(true); // 83 %
     expect(saeulen[3].classList.contains("schlecht")).toBe(true); // 73 %
-    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([p(100), p(70)]);
+    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([p(100), p(50), p(0)]);
+    expect(container.querySelector(".farben").textContent.replace(/\s+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
   });
 
-  it("senkt die Achse an einem schlechten Tag auf den Zehner unter der schlechtesten Stunde", () => {
-    const werte = WERTE.map((w, h) => (h === 8 ? { anteil: 41 } : w));
+  it("bleibt auch an einem schlechten Tag auf der Achse 0 bis 100 % und zeigt niedrige Werte sichtbar an", () => {
+    const werte = WERTE.map((w, h) => (h === 8 ? { anteil: 1 } : w));
     const { container } = render(Tagesverlauf, { werte });
-    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([p(100), p(40)]);
-    // 41 % liegt knapp über dem Ende der Achse und bleibt als schmaler Streifen sichtbar
-    expect(container.querySelectorAll(".saeule")[8].style.height).toBe("4%");
+    expect([...container.querySelectorAll(".achse span")].map((s) => s.textContent)).toEqual([p(100), p(50), p(0)]);
+    expect(container.querySelectorAll(".saeule")[8].style.height).toBe("2%");
   });
 
-  it("nennt jede Stunde und schreibt den Anteil an die schlechteste Säule, nicht an die vollste", () => {
+  it("nennt jede Stunde im Titel und verzichtet auf schwebende Zahlen über den Säulen", () => {
     const werte = WERTE.map((w, h) => (h === 6 ? { anteil: 75, last: 0.2 } : w));
     const { container } = render(Tagesverlauf, { werte });
     const spalten = within(container).getAllByRole("img");
     expect(spalten[17].getAttribute("aria-label")).toBe(`17 Uhr: ${p(79)} pünktlich`);
     expect(spalten[17].getAttribute("title")).toBe(`17 Uhr: ${p(79)} pünktlich`);
-    const worte = container.querySelectorAll("em");
-    expect(worte).toHaveLength(1);
-    expect(worte[0].textContent).toBe(p(75));
-    expect(spalten[6].contains(worte[0])).toBe(true);
+    expect(container.querySelectorAll("em")).toHaveLength(0);
     expect(within(container).queryAllByRole("button")).toHaveLength(0);
   });
 
@@ -57,11 +54,12 @@ describe("Tagesverlauf", () => {
     expect(marken).toEqual(["0", "3", "6", "9", "12", "15", "18", "21"]);
   });
 
-  it("beginnt mit ab bei einer anderen Stunde und läuft über Mitternacht weiter", () => {
+  it("beginnt mit ab bei einer anderen Stunde, läuft über Mitternacht weiter und nennt die letzten 24 Stunden", () => {
     const { container } = render(Tagesverlauf, { werte: WERTE, ab: 6 });
     const marken = [...container.querySelectorAll(".stunden span")].map((s) => s.textContent);
-    expect(marken.filter(Boolean)).toEqual(["6", "9", "12", "15", "18", "21", "0", "3"]);
-    expect(marken[18]).toBe("0");
+    expect(marken.filter(Boolean)).toEqual(["6", "9", "12", "15", "18", "21", "0 Uhr", "3"]);
+    expect(marken[18]).toBe("0 Uhr");
+    expect(container.querySelector(".zeitraum").textContent).toBe("Letzte 24 Stunden");
     const spalten = [...container.querySelectorAll(".saeulen .spalte")];
     expect(spalten[0].getAttribute("aria-label")).toMatch(/^6 Uhr: /);
     expect(spalten[23].getAttribute("aria-label")).toMatch(/^5 Uhr: /);
@@ -126,8 +124,6 @@ describe("Tagesverlauf", () => {
     expect(spalten[5].getAttribute("aria-label")).toBe("5 Uhr: keine Daten");
     expect(spalten[23].querySelector(".ohne")).not.toBeNull();
     expect(container.querySelector(".keine")).toBeNull();
-    // Die Zahl steht an der schlechtesten vorhandenen Stunde, nicht an einer erfundenen
-    expect(spalten[4].querySelector("em").textContent).toBe(p(88));
   });
 
   it("bindet die Knöpfe ohne Warnung", async () => {

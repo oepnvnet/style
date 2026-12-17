@@ -2,40 +2,47 @@
   import { stufeVerspaetung } from "./stufe.js";
 
   /**
-   * Eine Abfahrt der Tafel. minute: "02". linie: "ICE 617". ziel: "München Hbf".
-   * gleis und neuesGleis: bei einem Wechsel steht "Gleis 7 statt 8" da.
-   * verspaetung in Minuten aus der Echtzeit, 0 heißt pünktlich. Ohne verspaetung (null) gab es keine Echtzeit:
-   * dann steht „ohne Echtzeit“ da, leise und mit leerem Ring statt Punkt, denn ob die Fahrt pünktlich war, weiß niemand.
-   * ausfall: die Fahrt fiel aus. Die Zeile darunter setzt der Baustein selbst zusammen.
-   * einzeilig: alles in einer Zeile (Minute, Linie, Ziel, rechts Gleis und Verspätung), für eine Tafel in einer Spalte,
-   * die man in einem Zug von links nach rechts liest; das Ziel bekommt den ganzen übrigen Platz.
+   * Eine Abfahrt der Tafel. zeit: ganze Uhrzeit wie „15:02“ (ersatzweise minute wie „02“). linie: „ICE 617“. ziel: „München Hbf“.
+   * gleis und neuesGleis: bei einem Wechsel steht „Gleis 7 statt 8“ da; sonst bleibt das Gleis neutral neben der Verspätung.
+   * verspaetung in Minuten aus den gemeldeten Zeiten, 0 heißt pünktlich. Ohne verspaetung (null) kam keine Meldung:
+   * dann steht „nach Fahrplan“ da, leise und mit leerem Ring statt Punkt, denn ob die Fahrt pünktlich war, weiß niemand.
+   * ausfall: die Fahrt fiel aus.
+   * einzeilig: Zeit, Linie, Ziel, Gleis und Verspätung in einer Zeile; lange Ziele brechen sauber um, statt abgeschnitten zu werden.
    */
-  let { minute, linie, ziel, gleis = "", neuesGleis = "", verspaetung = null, ausfall = false, einzeilig = false, ...rest } = $props();
+  let { zeit = "", minute = "", linie, ziel, gleis = "", neuesGleis = "", verspaetung = null, ausfall = false, einzeilig = false, ...rest } = $props();
 
+  const uhr = $derived(zeit || minute);
+  const gleisText = $derived(ausfall ? "" : neuesGleis ? `Gleis ${neuesGleis} statt ${gleis}` : gleis ? `Gleis ${gleis}` : "");
   const zustand = $derived.by(() => {
     if (ausfall) return { text: "fiel aus", stufe: "schlecht" };
-    const ort = neuesGleis ? `Gleis ${neuesGleis} statt ${gleis}` : gleis ? `Gleis ${gleis}` : "";
     const echtzeit = Number.isFinite(verspaetung);
-    const wann = !echtzeit ? "ohne Echtzeit" : verspaetung > 0 ? `${verspaetung} ${verspaetung === 1 ? "Minute" : "Minuten"} später` : "pünktlich";
-    return { text: ort ? `${ort}, ${wann}` : wann, stufe: stufeVerspaetung(verspaetung) };
+    const wann = !echtzeit ? "nach Fahrplan" : verspaetung > 0 ? `${verspaetung} ${verspaetung === 1 ? "Minute" : "Minuten"} später` : "pünktlich";
+    return { text: wann, stufe: stufeVerspaetung(verspaetung) };
   });
 </script>
 
 <div class="fahrt" class:aus={ausfall} class:einzeilig {...rest}>
-  <span class="minute">{minute}</span>
+  <span class="minute">{uhr}</span>
   <b class="linie">{linie}</b>
   <b class="ziel" title={ziel}>{ziel}</b>
-  <small class={zustand.stufe}><i class="punkt" aria-hidden="true"></i>{zustand.text}</small>
+  <div class="rechts">
+    {#if gleisText}<span class="gleis" class:wechsel={!!neuesGleis}>{gleisText}</span>{/if}
+    <small class={zustand.stufe}><i class="punkt" aria-hidden="true"></i>{zustand.text}</small>
+  </div>
 </div>
 
 <style>
-  /* Zwei Zeilen fester Höhe: oben Minute, Linie, Ziel auf einer Grundlinie, darunter der Zustand unter der Linie */
-  .fahrt { display: grid; grid-template-columns: 32px 72px minmax(0, 1fr); grid-template-rows: 24px 16px; column-gap: var(--a-2); align-items: baseline;
+  /* Zwei Zeilen: oben ganze Uhrzeit, Linie und Ziel (bricht bei Bedarf sauber um), darunter getrennt Gleis und Verspätung */
+  .fahrt { display: grid; grid-template-columns: minmax(32px, auto) minmax(44px, 64px) minmax(0, 1fr); column-gap: var(--a-3); row-gap: 2px; align-items: baseline;
     min-width: 0; font-variant-numeric: tabular-nums; }
-  .minute { font-size: var(--t-lesen); font-weight: 600; line-height: 24px; }
-  b { font-weight: 600; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  small { grid-column: 2 / -1; font-size: var(--t-klein); line-height: 16px; color: var(--tinte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Der Punkt vor dem Zustand: gefüllt in der Farbe der Stufe, ohne Echtzeit nur ein Ring */
+  .minute { font-size: var(--t-lesen); font-weight: 600; line-height: 24px; white-space: nowrap; }
+  .linie { font-weight: 600; line-height: 24px; white-space: nowrap; }
+  .ziel { font-weight: 600; line-height: 1.35; overflow-wrap: break-word; }
+  .rechts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--a-3); row-gap: 2px; font-size: var(--t-klein); line-height: 18px; }
+  .gleis { color: var(--tinte-2); white-space: nowrap; }
+  .gleis.wechsel { color: var(--zaeh); font-weight: 600; }
+  small { font-size: var(--t-klein); line-height: 18px; color: var(--tinte-2); white-space: nowrap; }
+  /* Der Punkt vor dem Zustand: gefüllt in der Farbe der Stufe, ohne Meldung nur ein Ring */
   .punkt { display: inline-block; width: 8px; height: 8px; margin-right: var(--a-1); border-radius: 50%; background: var(--f); vertical-align: 1px; }
   .gut { color: var(--gut); --f: var(--f-gut); }
   .zaeh { color: var(--zaeh); --f: var(--f-zaeh); }
@@ -44,8 +51,10 @@
   .ohne .punkt { background: none; border: 1.5px solid var(--linie-2); }
   .aus .minute, .aus b { text-decoration: line-through; color: var(--tinte-2); }
 
-  /* Eine Zeile: Minute, Linie, Ziel so breit wie Platz ist, rechts Gleis und Zustand */
-  .einzeilig { grid-template-columns: 32px 88px minmax(0, 1fr) auto; grid-template-rows: 32px; column-gap: var(--a-3); }
-  .einzeilig b, .einzeilig .minute { line-height: 32px; }
-  .einzeilig small { grid-column: auto; line-height: 32px; text-align: right; }
+  /* Eine Zeile: ganze Zeit, Linie, Ziel mit vollem Platz (bricht um statt abzuschneiden), rechts getrennt Gleis und Zustand */
+  .einzeilig { grid-template-columns: minmax(46px, auto) minmax(56px, 76px) minmax(0, 1fr) auto; column-gap: var(--a-3); align-items: baseline; }
+  .einzeilig .minute, .einzeilig .linie { line-height: 28px; }
+  .einzeilig .ziel { line-height: 1.35; padding: 3px 0; }
+  .einzeilig .rechts { grid-column: auto; flex-wrap: nowrap; justify-content: flex-end; align-items: baseline; column-gap: var(--a-4); line-height: 28px; }
+  .einzeilig small { line-height: 28px; text-align: right; }
 </style>

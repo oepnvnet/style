@@ -10,7 +10,7 @@
    * ecke: was oben links steht, etwa die Einheit („%“, „min“).
    * Ist die Tabelle breiter als ihr Platz, rollt sie in sich; die erste Spalte bleibt stehen.
    */
-  let { zeilen = [], spalten = [], werte = [], art = "anteil", format, ecke = "", ...rest } = $props();
+  let { zeilen = [], spalten = [], werte = [], art = "anteil", format, ecke = "", legende = true, ...rest } = $props();
 
   const fmt = $derived(format ?? ((w) => Number(w).toLocaleString("de-DE", { maximumFractionDigits: art === "anteil" ? 0 : 1 })));
   const da = (c) => c != null && Number.isFinite(c.wert);
@@ -47,6 +47,13 @@
       {/each}
     </tbody>
   </table>
+  {#if legende && art === "anteil" && zeilen.length && spalten.length}
+    <p class="farben">
+      <span><i class="gut"></i>meist pünktlich</span>
+      <span><i class="zaeh"></i>öfter zu spät</span>
+      <span><i class="schlecht"></i>oft zu spät</span>
+    </p>
+  {/if}
 </div>
 
 <style>
@@ -54,14 +61,18 @@
   table { border-collapse: separate; border-spacing: 2px; font-size: var(--t-klein); line-height: 16px; }
   th { font-weight: 500; color: var(--tinte-2); white-space: nowrap; }
   thead th { padding: 0 var(--a-1) var(--a-1); text-align: center; vertical-align: bottom; }
-  tbody th { position: sticky; left: 0; z-index: 1; background: var(--grund); padding: 0 var(--a-2) 0 0; text-align: left; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--grund); padding: 4px var(--a-2) 4px 0; text-align: left; max-width: 16em; white-space: normal; line-height: 1.25; }
   .ecke { position: sticky; left: 0; z-index: 1; background: var(--grund); text-align: left; padding-left: 0; }
   th a, td a { color: inherit; text-decoration: none; }
   th a:hover, td a:hover { text-decoration: underline; text-underline-offset: 3px; }
   td { min-width: 36px; height: 32px; padding: 0 var(--a-1); text-align: center; border-radius: var(--r-saeule); color: var(--tinte); background: var(--z, transparent); }
   td a { display: block; line-height: 32px; margin: 0 calc(-1 * var(--a-1)); }
   td.leer { color: var(--tinte-3); }
-  td.blass { opacity: .45; }
+  /* Wenige Halte: ruhigere Füllung, Schrift bleibt im Kontrast gut lesbar */
+  td.blass { color: var(--tinte-2); }
+  td.gut.blass { --z: color-mix(in srgb, var(--f-gut) 12%, transparent); }
+  td.zaeh.blass { --z: color-mix(in srgb, var(--f-zaeh) 16%, transparent); }
+  td.schlecht.blass { --z: color-mix(in srgb, var(--f-schlecht) 14%, transparent); }
 
   td.gut { --z: color-mix(in srgb, var(--f-gut) 26%, transparent); }
   td.zaeh { --z: color-mix(in srgb, var(--f-zaeh) 34%, transparent); }
@@ -70,4 +81,11 @@
   td.ton2 { --z: color-mix(in srgb, var(--tinte-3) 25%, transparent); }
   td.ton3 { --z: color-mix(in srgb, var(--tinte-3) 42%, transparent); }
   td.ton4 { --z: color-mix(in srgb, var(--tinte-3) 62%, transparent); }
+
+  .farben { display: flex; flex-wrap: wrap; gap: var(--a-1) var(--a-3); margin: var(--a-2) 0 0; font-size: 12px; line-height: 16px; color: var(--tinte-2); }
+  .farben span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .farben i { display: block; width: 8px; height: 8px; border-radius: 50%; }
+  .farben i.gut { background: var(--f-gut); }
+  .farben i.zaeh { background: var(--f-zaeh); }
+  .farben i.schlecht { background: var(--f-schlecht); }
 </style>

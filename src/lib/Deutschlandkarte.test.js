@@ -39,11 +39,18 @@ describe("Deutschlandkarte", () => {
     expect(ort("Bonn").querySelector(".punkt").classList.contains("gut")).toBe(true);
   });
 
-  it("sagt unter der Karte, was die drei Farben heißen, an denselben Grenzen wie die Punkte", () => {
+  it("sagt unter der Karte in einfachen Worten, was die drei Farben heißen", () => {
     const { container } = karte();
     const farben = container.querySelector(".farben");
-    expect(farben.textContent.replace(/[ \n\t]+/g, " ").trim()).toBe(`pünktlich: ab ${p(90)} 82 bis ${p(89)} unter ${p(82)}`);
+    expect(farben.textContent.replace(/[ \n\t]+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
     expect([...farben.querySelectorAll("i")].map((i) => i.classList[0])).toEqual(["gut", "zaeh", "schlecht"]);
+  });
+
+  it("lässt Orte außerhalb Deutschlands weg", () => {
+    const mitAusland = [...ORTE, { name: "Prag", lon: 14.43, lat: 50.08, anteil: 88, gewicht: 3 }, { name: "Warschau", lon: 21.01, lat: 52.23, anteil: 88, gewicht: 3 }];
+    const { container } = render(Deutschlandkarte, { orte: mitAusland });
+    expect(container.querySelectorAll("circle.punkt")).toHaveLength(6); // Prag liegt knapp im Kasten, Warschau nicht
+    expect(within(container).queryByRole("button", { name: /^Warschau:/ })).toBeNull();
   });
 
   it("färbt nach eigener Stufe mit eigenem Text und eigener Legende, für andere Werte als die Pünktlichkeit", () => {

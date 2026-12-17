@@ -106,4 +106,7 @@
   /* Hält die Breite des fetten Schnitts frei, damit nichts springt, wenn die Wahl wechselt */
   .wahl button > span { display: inline-grid; }
   .wahl button > span::after { content: attr(data-name); font-weight: 600; height: 0; overflow: hidden; visibility: hidden; }
+  @media (max-width: 480px) {
+    .wahl button { padding: 0 9px; font-size: 13.5px; }
+  }
 </style>

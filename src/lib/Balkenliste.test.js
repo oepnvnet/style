@@ -73,6 +73,13 @@ describe("Balkenliste", () => {
     expect(ohne.querySelector(".balkenliste").classList.contains("umbruch")).toBe(false);
   });
 
+  it("zeigt bei Anteilen bis 100 die 0-bis-100-%-Achse und setzt jeden Wert ans Balkenende", () => {
+    const { container } = render(Balkenliste, { zeilen: [{ name: "ICE 50", wert: 13, text: "13 %", stufe: "schlecht" }], bis: 100 });
+    expect(container.querySelector(".balkenliste").classList.contains("prozent")).toBe(true);
+    expect([...container.querySelectorAll(".achse .skala span")].map((s) => s.textContent)).toEqual(["0\u00a0%", "100\u00a0%"]);
+    expect(container.querySelector(".skala .wert").textContent).toBe("13 %");
+  });
+
   it("ohne href und onwahl ist keine Zeile bedienbar", () => {
     render(Balkenliste, { zeilen: [{ name: "a", wert: 1 }] });
     expect(screen.queryAllByRole("button")).toHaveLength(0);

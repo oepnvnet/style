@@ -123,11 +123,11 @@
 
 <h3>Zähler</h3>
 <div class="zeile" id="zaehler-gross"><span class="was">Groß, als Aussage</span><div class="probe hoch">
-  <h1 class="zahl"><Zaehler groesse="gross" {...aufnahme} /> Datenpunkte seit dem 6. Oktober.</h1>
+  <h1 class="zahl"><Zaehler groesse="gross" {...aufnahme} /> Angaben seit dem 6. Oktober.</h1>
 </div></div>
 <div class="zeile" id="zaehler-text"><span class="was">Im Satz</span><div class="probe hoch">
-  <p class="satz"><Zaehler {...aufnahme} /> Datenpunkte seit dem 6. Oktober 2026. Jede Sekunde kommen 253 dazu.</p>
-  <p class="satz"><Zaehler {...kurzVor} /> Datenpunkte, gleich mit einer Stelle mehr.</p>
+  <p class="satz"><Zaehler {...aufnahme} /> Angaben seit dem 6. Oktober 2026. Jede Sekunde kommen 253 dazu.</p>
+  <p class="satz"><Zaehler {...kurzVor} /> Angaben, gleich mit einer Stelle mehr.</p>
 </div></div>
 
 <h3>Anteile</h3>
@@ -153,20 +153,20 @@
 <h3>Abfahrten</h3>
 <div class="zeile"><span class="was">Stunde</span><div class="probe"><Stunde stunde={14} /><Stunde stunde={14} klein /><span class="zu">am Handy</span></div></div>
 <div class="zeile"><span class="was">Fahrt</span><div class="probe breit"><div class="fahrten">
-  <Fahrt minute="02" linie="ICE 617" ziel="München Hbf" gleis="5" verspaetung={0} />
-  <Fahrt minute="09" linie="RE 5" ziel="Koblenz Hbf" gleis="9" verspaetung={6} />
-  <Fahrt minute="21" linie="RE 1" ziel="Aachen Hbf" gleis="2" verspaetung={14} />
-  <Fahrt minute="16" linie="RB 26" ziel="Mainz Hbf" gleis="8" neuesGleis="7" verspaetung={0} />
-  <Fahrt minute="27" linie="RB 48" ziel="Wuppertal Hbf" gleis="3" />
-  <Fahrt minute="12" linie="S 11" ziel="Bergisch Gladbach" gleis="11" ausfall />
-  <Fahrt minute="44" linie="RE 7" ziel="Rheine über Münster (Westf) Hbf" gleis="10" verspaetung={2} />
+  <Fahrt zeit="15:02" linie="ICE 617" ziel="München Hbf" gleis="5" verspaetung={0} einzeilig />
+  <Fahrt zeit="15:09" linie="RE 5" ziel="Koblenz Hbf" gleis="9" verspaetung={6} einzeilig />
+  <Fahrt zeit="15:21" linie="RE 1" ziel="Aachen Hbf" gleis="2" verspaetung={14} einzeilig />
+  <Fahrt zeit="15:16" linie="RB 26" ziel="Mainz Hbf" gleis="8" neuesGleis="7" verspaetung={0} einzeilig />
+  <Fahrt zeit="15:27" linie="RB 48" ziel="Wuppertal Hbf" gleis="3" einzeilig />
+  <Fahrt zeit="15:12" linie="S 11" ziel="Bergisch Gladbach" gleis="11" ausfall einzeilig />
+  <Fahrt zeit="15:44" linie="RE 7" ziel="Rheine über Münster (Westf) Hbf" gleis="10" verspaetung={2} einzeilig />
 </div></div></div>
 <div class="zeile"><span class="was">Säulen, die wählen</span><div class="probe breit"><Tagesverlauf werte={WERTE} wahlbar bind:gewaehlt={ab} /></div></div>
 <div class="zeile"><span class="was">Tafel</span><div class="probe breit">
   {#each TAFEL as fahrten, i}
     <div class="tafelstunde">
-      <Stunde stunde={ab + i} klein={breite <= 640} />
-      <div class="fahrten">{#each fahrten as f}<Fahrt {...f} />{/each}</div>
+      <h4>{ab + i} Uhr</h4>
+      <div class="fahrten">{#each fahrten as f}<Fahrt {...f} zeit="{String(ab + i).padStart(2, '0')}:{f.minute}" einzeilig={breite > 640} />{/each}</div>
     </div>
   {/each}
 </div></div>
@@ -192,8 +192,9 @@
   .zahl { max-width: 980px; }
   .satz { font-size: var(--t-klein); line-height: 1.6; color: var(--tinte-2); max-width: 420px; }
   .satz :global(.zaehler) { color: var(--tinte); }
-  .fahrten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-2) var(--a-6); }
-  .tafelstunde { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 var(--a-5); align-items: center; padding: var(--a-3) 0; }
+  .fahrten { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-2); }
+  .tafelstunde { display: grid; gap: var(--a-2); padding: var(--a-3) 0; }
+  .tafelstunde h4 { margin: 0; font-size: var(--t-klein); font-weight: 600; color: var(--tinte-2); }
   .karte { display: block; max-width: 480px; }
   /* Nur zur Ansicht: Stunden ab 90 % grau, Farbe nur, wo es hakt */
   .nurzaeh :global(.saeule.gut) { --f: var(--linie-2); }

@@ -23,9 +23,11 @@ describe("verlauf.js", () => {
     expect(marken(jahr, 200).map((m) => m.text)).toEqual(["Jan", "Apr", "Jul", "Okt"]);
   });
 
-  it("beschriftet Stunden in Schritten und Mitternacht mit dem Tag", () => {
+  it("beschriftet Stunden in Schritten und Mitternacht nur beim Tageswechsel mit dem Tag", () => {
     const z = Array.from({ length: 24 }, (_, i) => { const h = (14 + i) % 24; return `2026-12-${i + 14 < 24 ? 16 : 17} ${String(h).padStart(2, "0")}`; });
     expect(marken(z, 24 * 8).map((m) => m.text)).toEqual(["18", "17.12.", "6", "12"]);
+    const einTag = Array.from({ length: 24 }, (_, h) => `2026-12-16 ${String(h).padStart(2, "0")}`);
+    expect(marken(einTag, 24 * 8).map((m) => m.text)).toEqual(["0", "6", "12", "18"]);
   });
 
   it("kennt Stunden ohne Tag", () => {
@@ -34,16 +36,16 @@ describe("verlauf.js", () => {
     expect(marken(z, 24 * 8).map((m) => m.text)).toEqual(["0", "6", "12", "18"]);
   });
 
-  it("legt die Achse für Anteile ab 70 % oder tiefer, für Werte ab 0", () => {
-    expect(achse([91, 85], "anteil")).toEqual({ unten: 70, oben: 100 });
-    expect(achse([91, 63.5], "anteil")).toEqual({ unten: 60, oben: 100 });
+  it("legt die Achse immer ab 0 an: Anteile von 0 bis 100 %, Werte von 0 bis zum größten Wert", () => {
+    expect(achse([91, 85], "anteil")).toEqual({ unten: 0, oben: 100 });
+    expect(achse([91, 63.5], "anteil")).toEqual({ unten: 0, oben: 100 });
     expect(achse([2, 7.5], "wert")).toEqual({ unten: 0, oben: 7.5 });
     expect(achse([], "wert")).toEqual({ unten: 0, oben: 1 });
   });
 });
 
 describe("Verlauf", () => {
-  it("zeichnet je Tag eine Säule, färbt Anteile nach Stufe und nennt die tiefste", () => {
+  it("zeichnet je Tag eine Säule ab 0 %, färbt Anteile nach Stufe und verzichtet auf schwebende Zahlen", () => {
     const werte = [{ zeit: "2026-12-14", wert: 92 }, { zeit: "2026-12-15", wert: 80 }, { zeit: "2026-12-16", wert: null }];
     const { container } = render(Verlauf, { werte });
     const s = [...container.querySelectorAll(".spalte")];
@@ -51,18 +53,20 @@ describe("Verlauf", () => {
     expect(s[0].querySelector(".saeule").classList.contains("gut")).toBe(true);
     expect(s[1].querySelector(".saeule").classList.contains("schlecht")).toBe(true);
     expect(s[2].querySelector(".ohne")).not.toBeNull();
-    expect(container.querySelector("em").textContent).toBe(`80${P}`);
-    // 92 % auf der Achse 70 bis 100
-    expect(s[0].querySelector(".saeule").style.height).toBe(`${((92 - 70) / 30) * 100}%`);
+    expect(container.querySelector("em")).toBeNull();
+    expect(s[0].querySelector(".saeule").style.height).toBe("92%");
+    expect([...container.querySelectorAll(".achse span")].map((x) => x.textContent)).toEqual([`100${P}`, `50${P}`, `0${P}`]);
+    expect(container.querySelector(".farben").textContent.replace(/\s+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
   });
 
-  it("zeigt Werte grau von 0 an und nennt den höchsten, mit eigenem Text", () => {
+  it("zeigt Werte grau von 0 an, ohne Farben-Zeile", () => {
     const werte = [{ zeit: "2026-12-14", wert: 2 }, { zeit: "2026-12-15", wert: 8, text: "8 min" }];
     const { container } = render(Verlauf, { werte, art: "wert" });
     const s = [...container.querySelectorAll(".saeule")];
     expect(s.map((x) => x.style.height)).toEqual(["25%", "100%"]);
     expect(s.some((x) => ["gut", "zaeh", "schlecht"].some((k) => x.classList.contains(k)))).toBe(false);
-    expect(container.querySelector("em").textContent).toBe("8 min");
+    expect(container.querySelector("em")).toBeNull();
+    expect(container.querySelector(".farben")).toBeNull();
   });
 
   it("macht Säulen zu Verweisen oder Knöpfen und meldet die Wahl", async () => {

@@ -44,6 +44,16 @@ describe("Rangliste", () => {
     expect(namen).toEqual([`Platz 1: Jena, 90${String.fromCharCode(160)}% pünktlich`, `Platz 1: Kiel, 90${String.fromCharCode(160)}% pünktlich`, `Platz 3: Hof, 90${String.fromCharCode(160)}% pünktlich`]);
   });
 
+  it("färbt jeden Balken nach seiner Stufe und nennt auf Wunsch Halte statt Orte", () => {
+    const { container } = render(Rangliste, { orte: ORTE, gewaehlt: "Ort 15", menge: "Halte" });
+    const balken = [...container.querySelectorAll("li.ort .bahn i")];
+    expect(balken[0].classList.contains("gut")).toBe(true);
+    expect(balken.at(-1).classList.contains("schlecht")).toBe(true);
+    expect([...container.querySelectorAll(".luecke")].map((l) => l.textContent)).toEqual(["9 weitere Halte", "10 weitere Halte"]);
+    expect(screen.getByRole("button", { name: "Alle 30 Halte zeigen" })).toBeTruthy();
+    expect(container.querySelector("li.ort .skala .wert").textContent).toBe(`97${String.fromCharCode(160)}%`);
+  });
+
   it("ohne onwahl sind die Zeilen keine Knöpfe", () => {
     render(Rangliste, { orte: ORTE.slice(0, 4) });
     expect(screen.queryAllByRole("button")).toHaveLength(0);

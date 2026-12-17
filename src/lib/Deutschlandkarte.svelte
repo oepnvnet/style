@@ -38,8 +38,12 @@
   // Geschätzte Breite einer Beschriftung in Poppins; genau genug, um Rand und Nachbarn zu meiden
   const breite = (text) => text.length * schrift * 0.62;
 
+  // Punkte außerhalb Deutschlands (z. B. Ausland oder falsche Koordinaten) lägen neben dem Umriss
+  const inDeutschland = (o) => Number.isFinite(o?.lon) && Number.isFinite(o?.lat) && o.lon >= 5.8 && o.lon <= 15.1 && o.lat >= 47.2 && o.lat <= 55.1;
+
   const punkte = $derived(
     orte
+      .filter(inDeutschland)
       .map((o) => {
         const [x, y] = lage(o.lon, o.lat);
         const eigen = o.stufe != null && o.text != null;
@@ -137,7 +141,7 @@
 {#if legende}
   <p class="farben">{#each legende as l}<span><i class={l.stufe}></i>{l.text}</span>{" "}{/each}</p>
 {:else}
-  <p class="farben">pünktlich: <span><i class="gut"></i>ab {prozent(90)}</span> <span><i class="zaeh"></i>82 bis {prozent(89)}</span> <span><i class="schlecht"></i>unter {prozent(82)}</span></p>
+  <p class="farben"><span><i class="gut"></i>meist pünktlich</span> <span><i class="zaeh"></i>öfter zu spät</span> <span><i class="schlecht"></i>oft zu spät</span></p>
 {/if}
 </div>
 
