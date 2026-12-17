@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rangliste, ausschnitt, gruppen } from "./vergleich.js";
+import { rangliste, ausschnitt } from "./vergleich.js";
 
 const orte = (werte) => Object.entries(werte).map(([name, anteil]) => ({ name, anteil }));
 const namen = (zeilen) => zeilen.map((z) => (z.luecke ? `+${z.luecke}` : z.ort.name));
@@ -28,21 +28,5 @@ describe("ausschnitt", () => {
 
   it("kurze Listen bleiben ganz", () => {
     expect(namen(ausschnitt(liste.slice(0, 5), "O2"))).toEqual(["O0", "O1", "O2", "O3", "O4"]);
-  });
-});
-
-describe("gruppen", () => {
-  it("fasst je fünf Prozentpunkte, 100 gehört zur obersten, leere Gruppen nacheinander werden eine Zeile", () => {
-    const g = gruppen(orte({ A: 100, B: 96, C: 91.5, D: 90, E: 41.2 }));
-    expect(g.map((x) => [x.von, x.bis, x.orte.map((o) => o.name)])).toEqual([
-      [95, 100, ["A", "B"]],
-      [90, 95, ["C", "D"]],
-      [45, 90, []],
-      [40, 45, ["E"]],
-    ]);
-  });
-
-  it("ohne Orte keine Gruppen", () => {
-    expect(gruppen([])).toEqual([]);
   });
 });

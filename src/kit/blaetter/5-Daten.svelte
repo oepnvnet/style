@@ -6,10 +6,7 @@
   import Fahrt from "../../lib/Fahrt.svelte";
   import Tagesverlauf from "../../lib/Tagesverlauf.svelte";
   import Deutschlandkarte from "../../lib/Deutschlandkarte.svelte";
-  import Punktverteilung from "../../lib/Punktverteilung.svelte";
   import Rangliste from "../../lib/Rangliste.svelte";
-  import Strahl from "../../lib/Strahl.svelte";
-  import Gruppen from "../../lib/Gruppen.svelte";
 
   // Beispieldaten wie in den Entwürfen: der Anteil je Ort ist aus dem Namen erfunden
   const wert = (name) => 79 + (([...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7) >>> 0) % 19);
@@ -34,7 +31,7 @@
 
   // Ulm mit einem schlechten Tag: die Achse reicht dann bis 40 %
   const MIT_ULM = ORTE.map((o) => (o.name === "Ulm" ? { ...o, anteil: 41 } : o));
-  // Für die Vorschläge zum Vergleich: 80 Orte mit Zehnteln wie in echten Daten, Ulm weit unten, Stuttgart gewählt
+  // Für die Rangliste: 80 Orte mit Zehnteln wie in echten Daten, Ulm weit unten, Stuttgart gewählt
   const zehntel = (name) => (([...name].reduce((s, c) => (s * 17 + c.charCodeAt(0)) | 0, 3) >>> 0) % 10) / 10;
   const ACHTZIG = [...MIT_ULM, ...["Erlangen", "Darmstadt", "Bamberg", "Bayreuth", "Landshut", "Hildesheim", "Gera", "Zwickau"].map((name) => ({ name }))]
     .map((o) => ({ name: o.name, anteil: o.name === "Ulm" ? 41.2 : wert(o.name) + zehntel(o.name) }));
@@ -112,14 +109,10 @@
 <h3>Orte</h3>
 <div class="zeile"><span class="was">Karte</span><div class="probe karte"><Deutschlandkarte orte={ORTE} gewaehlt={ort} onwahl={(o) => (ort = o.name)} /></div></div>
 <div class="zeile"><span class="was">Auch mittlere Orte beschriftet, nach Einwohnern</span><div class="probe karte"><Deutschlandkarte orte={ORTE} beschriften={2} gewaehlt={ort} onwahl={(o) => (ort = o.name)} /></div></div>
-<div class="zeile"><span class="was">Punkte nach Anteil</span><div class="probe breit"><Punktverteilung orte={ORTE} onwahl={(o) => (ort = o.name)} /></div></div>
-<div class="zeile"><span class="was">Ein Ort weit unten</span><div class="probe breit"><Punktverteilung orte={MIT_ULM} onwahl={(o) => (ort = o.name)} /></div></div>
-<div class="zeile"><span class="was">Feste Achse 80 bis 95 %, Ulm am Rand</span><div class="probe breit"><Punktverteilung orte={MIT_ULM} von={80} bis={95} onwahl={(o) => (ort = o.name)} /></div></div>
 
-<h3>Orte vergleichen: drei Vorschläge</h3>
-<div class="zeile" id="konzept-a"><span class="was">A: Rangliste</span><div class="probe breit"><Rangliste orte={ACHTZIG} gewaehlt={vergleich} onwahl={(o) => (vergleich = o.name)} /></div></div>
-<div class="zeile" id="konzept-b"><span class="was">B: Strahl</span><div class="probe breit"><Strahl orte={ACHTZIG} gewaehlt={vergleich} onwahl={(o) => (vergleich = o.name)} /></div></div>
-<div class="zeile" id="konzept-c"><span class="was">C: Gruppen</span><div class="probe breit"><Gruppen orte={ACHTZIG} gewaehlt={vergleich} /></div></div>
+<h3>Orte vergleichen</h3>
+<div class="zeile" id="rangliste"><span class="was">Rangliste, ein Ort gewählt</span><div class="probe breit"><Rangliste orte={ACHTZIG} gewaehlt={vergleich} onwahl={(o) => (vergleich = o.name)} /></div></div>
+<div class="zeile" id="rangliste-kurz"><span class="was">Wenige Orte, ohne Wahl</span><div class="probe breit"><Rangliste orte={ACHTZIG.slice(0, 5)} /></div></div>
 
 <style>
   .fahrten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-2) var(--a-6); }

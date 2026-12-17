@@ -18,12 +18,13 @@ npm install github:oepnvnet/style
 ```svelte
 <script>
   import "@oepnvnet/style/grund.css";
-  import { Knopf, Zeichen, ZehnPunkte } from "@oepnvnet/style";
+  import { Knopf, Rangliste, Zeichen, ZehnPunkte } from "@oepnvnet/style";
 </script>
 
 <Zeichen />
 <ZehnPunkte von={9} />
 <Knopf onclick={pruefe}>Prüfen</Knopf>
+<Rangliste orte={[{ name: "Köln", anteil: 88.4 }, { name: "Bonn", anteil: 91.2 }]} gewaehlt="Köln" onwahl={zumOrt} />
 ```
 
 `grund.css` bringt Farben, Maße und die Schrift mit. Dunkel wird es mit `data-modus="dunkel"` am `html`-Element, ohne Angabe folgt die Seite dem Gerät.

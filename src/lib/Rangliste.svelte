@@ -31,6 +31,7 @@
             type={onwahl ? "button" : undefined}
             onclick={onwahl ? () => onwahl(z.ort) : undefined}
             role={onwahl ? undefined : "presentation"}
+            aria-label={onwahl ? `Platz ${z.platz}: ${z.ort.name}, ${prozent(z.ort.anteil)} pünktlich` : undefined}
           >
             <span class="platz">{z.platz}</span>
             <span class="name">{z.ort.name}</span>
@@ -52,9 +53,10 @@
   .rangliste { --spalten: 28px minmax(0, 128px) minmax(48px, 1fr) 44px; width: 100%; font-variant-numeric: tabular-nums; }
   ol { list-style: none; margin: 0; padding: 0; }
 
+  /* Zeilen ohne Wahl sind 40 Pixel hoch, wählbare 44 wie alles Bedienbare */
   .zeile { width: 100%; height: 40px; display: grid; grid-template-columns: var(--spalten); gap: var(--a-3); align-items: center;
     padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-  button.zeile { cursor: pointer; border-radius: var(--a-2); }
+  button.zeile { height: 44px; cursor: pointer; border-radius: var(--a-2); }
   button.zeile:hover .name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-color: var(--linie-2); }
 
   .platz { font-size: var(--t-klein); color: var(--tinte-3); text-align: right; }

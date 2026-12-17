@@ -34,25 +34,3 @@ export function ausschnitt(liste, gewaehlt, { oben = 3, unten = 3, umgebung = 2 
   return zeilen;
 }
 
-/**
- * Orte in Gruppen zu je fünf Prozentpunkten, die beste Gruppe zuerst. 100 % zählt zu „95 bis 100“.
- * Zwei und mehr leere Gruppen nacheinander werden eine Zeile { von, bis, orte: [] }.
- */
-export function gruppen(orte, breite = 5) {
-  const mit = orte.filter((o) => Number.isFinite(o?.anteil));
-  if (!mit.length) return [];
-  const unterste = Math.min(100 - breite, Math.floor(Math.min(...mit.map((o) => o.anteil)) / breite) * breite);
-  const liste = [];
-  for (let von = 100 - breite; von >= unterste; von -= breite) {
-    const drin = mit.filter((o) => Math.min(100 - breite, Math.floor(o.anteil / breite) * breite) === von).sort((a, b) => b.anteil - a.anteil);
-    liste.push({ von, bis: von + breite, orte: drin });
-  }
-  const zeilen = [];
-  for (const g of liste) {
-    const letzte = zeilen.at(-1);
-    if (!g.orte.length && letzte && !letzte.orte.length) letzte.von = g.von;
-    else zeilen.push(g);
-  }
-  return zeilen;
-}
-
