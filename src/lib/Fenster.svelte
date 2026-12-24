@@ -1,4 +1,14 @@
-<script>
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { HTMLDialogAttributes } from "svelte/elements";
+
+  interface Props extends HTMLDialogAttributes {
+    offen?: boolean;
+    titel: string;
+    knoepfe?: Snippet;
+    onzu?: () => void;
+  }
+
   /**
    * Fenster über der Seite, gebaut auf <dialog>: Der Browser hält den Fokus darin und schließt es mit Escape.
    * Auf dem Telefon (bis 640 Pixel breit) kommt es als Blatt von unten, wie Liste und Datumswahl.
@@ -6,10 +16,10 @@
    * titel: Überschrift. children: der Inhalt. knoepfe: Knöpfe unten rechts, der Hauptknopf zuletzt.
    * onzu: kommt, sobald das Fenster zugeht.
    */
-  let { offen = $bindable(false), titel, children, knoepfe, onzu, ...rest } = $props();
+  let { offen = $bindable(false), titel, children, knoepfe, onzu, ...rest }: Props = $props();
 
   const id = $props.id();
-  let fenster;
+  let fenster: HTMLDialogElement;
   let druckDraussen = false;
 
   $effect(() => {
@@ -24,10 +34,10 @@
 
   // Der Inhalt füllt das ganze Fenster, ein Klick auf <dialog> selbst traf also den Hintergrund.
   // Nur wenn Druck und Loslassen beide dort waren: wer im Feld Text markiert und draußen loslässt, schließt nichts.
-  function druck(e) {
+  function druck(e: PointerEvent) {
     druckDraussen = e.target === fenster;
   }
-  function klick(e) {
+  function klick(e: MouseEvent) {
     if (e.target === fenster && druckDraussen) fenster.close();
     druckDraussen = false;
   }

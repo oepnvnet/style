@@ -1,11 +1,16 @@
-<script>
+<script lang="ts">
+  import type { HTMLInputAttributes } from "svelte/elements";
   import Symbol from "./Symbol.svelte";
+
+  interface Props extends HTMLInputAttributes {
+    an?: boolean;
+  }
 
   /**
    * Kästchen mit Beschriftung, für „mehrere von vielen“.
    * an: angehakt, bindbar. children: die Beschriftung. Weitere Angaben wie `name` oder `onchange` gehen an das Kästchen.
    */
-  let { an = $bindable(false), disabled = false, children, ...rest } = $props();
+  let { an = $bindable(false), disabled = false, children, ...rest }: Props = $props();
 </script>
 
 <label class="haken" class:gesperrt={disabled}>

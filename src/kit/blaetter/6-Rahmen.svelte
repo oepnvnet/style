@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import Kopf from "../../lib/Kopf.svelte";
   import Bahnhofsuhr from "../../lib/Bahnhofsuhr.svelte";
   import Linie from "../../lib/Linie.svelte";

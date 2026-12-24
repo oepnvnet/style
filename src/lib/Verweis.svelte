@@ -1,6 +1,8 @@
-<script>
+<script lang="ts">
+  import type { HTMLAnchorAttributes } from "svelte/elements";
+
   /** Verweis im Fließtext. href: das Ziel. children: der Text. */
-  let { href, children, ...rest } = $props();
+  let { href, children, ...rest }: HTMLAnchorAttributes = $props();
 </script>
 
 <a class="verweis" {href} {...rest}>{@render children?.()}</a>

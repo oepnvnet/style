@@ -1,5 +1,15 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Streifentag } from "./typen.ts";
+  import type { SymbolName } from "./symbole.ts";
   import Symbol from "./Symbol.svelte";
+
+  interface Props extends HTMLAttributes<HTMLElement> {
+    tage?: Streifentag[];
+    eng?: number;
+    name?: string;
+    mehr?: string;
+  }
 
   /**
    * Eine Abfahrt Tag für Tag: je Tag eine Marke mit Datum, Ankunft und wie viel später. Die Marke sagt den Zustand:
@@ -11,16 +21,16 @@
    *   text („+1 min“), zustand, titel (ganzer Satz für Vorleser), href (die Fahrt an diesem Tag im Einzelnen) }].
    * name: Name der Liste für Vorleser. mehr: Text des Verweises auf den Tag im Einzelnen in der Reihe.
    */
-  let { tage = [], eng = 7, name = "", mehr = "Diese Fahrt ansehen", ...rest } = $props();
+  let { tage = [], eng = 7, name = "", mehr = "Diese Fahrt ansehen", ...rest }: Props = $props();
 
   const reihe = $derived(tage.length > eng);
-  let gezeigt = $state(null);
+  let gezeigt = $state<string | null>(null);
   const aktiv = $derived(tage.find((t) => t.tag === gezeigt) ?? tage.at(-1));
-  const zeichen = { gut: "haken", verpasst: "zu" };
+  const zeichen: Partial<Record<Streifentag["zustand"], SymbolName>> = { gut: "haken", verpasst: "zu" };
 </script>
 
-{#snippet marke(t)}
-  <span class="marke {t.zustand}" aria-hidden="true">{#if zeichen[t.zustand]}<Symbol name={zeichen[t.zustand]} groesse={16} />{/if}</span>
+{#snippet marke(t: Streifentag)}
+  <span class="marke {t.zustand}" aria-hidden="true">{#if zeichen[t.zustand]}<Symbol name={zeichen[t.zustand]!} groesse={16} />{/if}</span>
 {/snippet}
 
 {#if reihe}

@@ -1,22 +1,30 @@
-<script>
-  import { art, lage } from "./strecke.js";
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import { art, lage } from "./strecke.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    gesamt?: number;
+    fertig?: number;
+    name?: string;
+    onziel?: () => void;
+  }
 
   /**
    * Fortschritt als Fahrt auf einer Linie, in der Sprache der Linie im Fuß: ein Halt je Schritt, die gelbe Scheibe
    * fährt von Halt zu Halt, sobald ein Schritt fertig ist, fährt sanft an und rollt sanft ein, und jeder Halt, den sie
    * erreicht hat, ist gefüllt. Solange ein Schritt läuft, rollt sie langsam auf den nächsten Halt zu, erreicht ihn aber
-   * erst, wenn er gemeldet ist (strecke.js). Sind alle fertig, steht sie am letzten Halt, der einmal kurz aufschlägt;
+   * erst, wenn er gemeldet ist (strecke.ts). Sind alle fertig, steht sie am letzten Halt, der einmal kurz aufschlägt;
    * danach ruft sie onziel. Bei reduzierter Bewegung steht sie gleich am gemeldeten Halt.
    * gesamt: Zahl der Schritte (0: noch unbekannt, dann rollt sie vom Anfang los). fertig: Schritte, die fertig sind.
    * name: was hier läuft, für Vorleser. children: der Text darunter, etwa „1 von 13 Werktagen nachgefahren“.
    * Bei vielen Schritten oder wenig Platz werden die Ringe zu Strichen.
    */
-  let { gesamt = 0, fertig = 0, name = "Fortschritt", onziel, children, ...rest } = $props();
+  let { gesamt = 0, fertig = 0, name = "Fortschritt", onziel, children, ...rest }: Props = $props();
 
   const ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let leiste = $state();
-  let scheibe = $state();
+  let leiste = $state<HTMLElement>();
+  let scheibe = $state<HTMLElement>();
   let breite = $state(0);
   let angekommen = $state(false);
 

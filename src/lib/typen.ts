@@ -1,0 +1,46 @@
+// Typen, die mehrere Bausteine teilen.
+
+/** Die drei Stufen der Pünktlichkeit; jede hat ihre Farbe. */
+export type Stufe = "gut" | "zaeh" | "schlecht";
+
+/** Stufe einer einzelnen Fahrt: "ohne", wenn das Fahrzeug keine Zeiten gemeldet hat. */
+export type Fahrtstufe = Stufe | "ohne";
+
+/** Klasse eines Fahrzeugs, wie der Server sie nennt. */
+export type Fahrzeugklasse = "zug" | "sbahn" | "stadtbahn" | "bus" | "faehre" | "sonst";
+
+/** Eine Option von Wahl und Liste. */
+export interface Option<W> { wert: W; name: string }
+
+/** Eine Seite in Kopf und Linie. extern: öffnet in einem neuen Reiter. */
+export interface Seite { wert: string; name: string; href: string; extern?: boolean }
+
+/** Ein Vorschlag der Suche; wert ist frei, die Suche reicht den ganzen Eintrag weiter. */
+export interface Sucheintrag { wert?: unknown; name: string; zusatz?: string | null }
+export interface Suchgruppe<E extends Sucheintrag = Sucheintrag> { name: string; eintraege: E[] }
+
+/** Ein Ort auf der Deutschlandkarte: mit anteil, oder mit eigener stufe und eigenem text. */
+export interface Kartenort {
+  name: string; lon: number; lat: number; anteil?: number | null; gewicht?: number; rang?: number | null; stufe?: Stufe | null; text?: string | null;
+}
+
+/** Ein Ort der Rangliste. */
+export interface Ranglistenort { name: string; anteil: number }
+
+/** Eine Zeile der Balkenliste. */
+export interface Balkenzeile { name: string; wert: number | null; text?: string | null; href?: string | null; stufe?: Stufe | "" | null }
+
+/** Eine Säule im Verlauf. */
+export interface Verlaufswert {
+  zeit: string; wert: number | null; text?: string | null; stufe?: Stufe | "" | null; blass?: boolean; href?: string | null;
+}
+
+/** Kopf einer Zeile oder Spalte der Kreuztabelle. */
+export type Kreuzkopf = string | { name: string; href?: string | null };
+/** Eine Zelle der Kreuztabelle. */
+export interface Kreuzzelle { wert: number | null; text?: string | null; href?: string | null; blass?: boolean }
+
+/** Ein Tag im Tagestreifen. */
+export interface Streifentag {
+  tag: string; name: string; kurz?: string; zeit: string; text: string; zustand: Fahrtstufe | "verpasst"; titel?: string; href?: string | null;
+}

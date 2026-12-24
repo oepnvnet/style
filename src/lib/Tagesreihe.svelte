@@ -1,4 +1,14 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Stufe } from "./typen.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    tage?: { tag: string; stufe?: Stufe | "" | null; text?: string }[];
+    name?: string;
+    links?: string;
+    rechts?: string;
+  }
+
   /**
    * Eine Reihe von Tagen, etwa die Verfügbarkeit eines Dienstes über 90 Tage: je Tag eine Säule, der älteste links.
    * tage: [{ tag, stufe, text }]; tag als JJJJ-MM-TT, stufe "gut", "zaeh", "schlecht" oder leer (keine Messung),
@@ -7,10 +17,10 @@
    * Zeigen, Tippen oder die Pfeiltasten wählen einen Tag; sein Text steht dann unter der Reihe statt der Achse.
    * name: wofür die Reihe steht (für Vorleser). links, rechts: Beschriftung der Enden.
    */
-  let { tage = [], name = "Tage", links, rechts = "Heute", ...rest } = $props();
+  let { tage = [], name = "Tage", links, rechts = "Heute", ...rest }: Props = $props();
 
-  let gewaehlt = $state(null);
-  let reihe = $state();
+  let gewaehlt = $state<number | null>(null);
+  let reihe = $state<HTMLElement>();
 
   const anfang = $derived(links ?? `vor ${tage.length} Tagen`);
   const gestoert = $derived(tage.filter((t) => t.stufe === "zaeh" || t.stufe === "schlecht").length);
@@ -22,15 +32,15 @@
   const wort = $derived(gewaehlt == null ? null : (tage[gewaehlt]?.text ?? tage[gewaehlt]?.tag));
 
   // Der Tag unter dem Zeiger: die Reihe ist gleichmäßig geteilt, also genügt die Lage im Rechteck
-  function zeige(e) {
+  function zeige(e: PointerEvent) {
     if (!reihe || !tage.length) return;
     const r = reihe.getBoundingClientRect();
     gewaehlt = Math.max(0, Math.min(tage.length - 1, Math.floor(((e.clientX - r.left) / r.width) * tage.length)));
   }
-  function taste(e) {
+  function taste(e: KeyboardEvent) {
     const letzt = tage.length - 1;
     const jetzt = gewaehlt ?? letzt + 1;
-    const ziel = { ArrowLeft: jetzt - 1, ArrowRight: jetzt + 1, Home: 0, End: letzt }[e.key];
+    const ziel = ({ ArrowLeft: jetzt - 1, ArrowRight: jetzt + 1, Home: 0, End: letzt } as Record<string, number | undefined>)[e.key];
     if (ziel === undefined) {
       if (e.key === "Escape") gewaehlt = null;
       return;

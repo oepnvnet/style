@@ -1,5 +1,18 @@
-<script>
-  import { stufeVerspaetung } from "./stufe.js";
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import { stufeVerspaetung } from "./stufe.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    zeit?: string;
+    minute?: string;
+    linie: string;
+    ziel: string;
+    gleis?: string | null;
+    neuesGleis?: string | null;
+    verspaetung?: number | null;
+    ausfall?: boolean;
+    einzeilig?: boolean;
+  }
 
   /**
    * Eine Abfahrt der Tafel. zeit: ganze Uhrzeit wie „15:02“ (ersatzweise minute wie „02“). linie: „ICE 617“. ziel: „München Hbf“.
@@ -9,14 +22,13 @@
    * ausfall: die Fahrt fiel aus.
    * einzeilig: Zeit, Linie, Ziel, Gleis und Verspätung in einer Zeile; lange Ziele brechen sauber um, statt abgeschnitten zu werden.
    */
-  let { zeit = "", minute = "", linie, ziel, gleis = "", neuesGleis = "", verspaetung = null, ausfall = false, einzeilig = false, ...rest } = $props();
+  let { zeit = "", minute = "", linie, ziel, gleis = "", neuesGleis = "", verspaetung = null, ausfall = false, einzeilig = false, ...rest }: Props = $props();
 
   const uhr = $derived(zeit || minute);
   const gleisText = $derived(ausfall ? "" : neuesGleis ? `Gleis ${neuesGleis} statt ${gleis}` : gleis ? `Gleis ${gleis}` : "");
   const zustand = $derived.by(() => {
     if (ausfall) return { text: "fiel aus", stufe: "schlecht" };
-    const echtzeit = Number.isFinite(verspaetung);
-    const wann = !echtzeit ? "nach Fahrplan" : verspaetung > 0 ? `${verspaetung} ${verspaetung === 1 ? "Minute" : "Minuten"} später` : "pünktlich";
+    const wann = verspaetung == null || !Number.isFinite(verspaetung) ? "nach Fahrplan" : verspaetung > 0 ? `${verspaetung} ${verspaetung === 1 ? "Minute" : "Minuten"} später` : "pünktlich";
     return { text: wann, stufe: stufeVerspaetung(verspaetung) };
   });
 </script>

@@ -1,5 +1,17 @@
-<script>
-  import { stufe } from "./stufe.js";
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Kreuzkopf, Kreuzzelle } from "./typen.ts";
+  import { stufe } from "./stufe.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    zeilen?: Kreuzkopf[];
+    spalten?: Kreuzkopf[];
+    werte?: (Kreuzzelle | null)[][];
+    art?: "anteil" | "wert";
+    format?: (wert: number) => string;
+    ecke?: string;
+    legende?: boolean;
+  }
 
   /**
    * Zwei Dimensionen gekreuzt: je Zeile und Spalte eine Zelle mit ihrem Wert, etwa Stunde × Wochentag.
@@ -10,15 +22,15 @@
    * ecke: was oben links steht, etwa die Einheit („%“, „min“).
    * Ist die Tabelle breiter als ihr Platz, rollt sie in sich; die erste Spalte bleibt stehen.
    */
-  let { zeilen = [], spalten = [], werte = [], art = "anteil", format, ecke = "", legende = true, ...rest } = $props();
+  let { zeilen = [], spalten = [], werte = [], art = "anteil", format, ecke = "", legende = true, ...rest }: Props = $props();
 
-  const fmt = $derived(format ?? ((w) => Number(w).toLocaleString("de-DE", { maximumFractionDigits: art === "anteil" ? 0 : 1 })));
-  const da = (c) => c != null && Number.isFinite(c.wert);
+  const fmt = $derived(format ?? ((w: number) => Number(w).toLocaleString("de-DE", { maximumFractionDigits: art === "anteil" ? 0 : 1 })));
+  const da = (c: Kreuzzelle | null | undefined): c is Kreuzzelle & { wert: number } => c != null && Number.isFinite(c.wert);
   const groesster = $derived(Math.max(0, ...werte.flatMap((r) => (r ?? []).filter(da).map((c) => c.wert))));
   // Werte in vier Stufen getönt: so bleibt die Schrift auf jeder Zelle lesbar
-  const ton = (w) => (groesster > 0 ? Math.min(4, Math.max(1, Math.ceil((w / groesster) * 4))) : 1);
-  const klasse = (c) => (!da(c) ? "leer" : art === "anteil" ? stufe(c.wert) : `ton${ton(c.wert)}`);
-  const name = (x) => (typeof x === "string" ? { name: x } : x ?? { name: "" });
+  const ton = (w: number) => (groesster > 0 ? Math.min(4, Math.max(1, Math.ceil((w / groesster) * 4))) : 1);
+  const klasse = (c: Kreuzzelle | null | undefined) => (!da(c) ? "leer" : art === "anteil" ? stufe(c.wert) : `ton${ton(c.wert)}`);
+  const name = (x: Kreuzkopf): Exclude<Kreuzkopf, string> => (typeof x === "string" ? { name: x } : x ?? { name: "" });
 </script>
 
 <div class="kreuztabelle" {...rest}>

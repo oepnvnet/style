@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import Hinweis from "../../lib/Hinweis.svelte";
   import Kurzmeldung from "../../lib/Kurzmeldung.svelte";
   import Blase from "../../lib/Blase.svelte";
@@ -14,7 +14,7 @@
   let teilen = $state(false);
   let eigenerText = $state("");
   let kopiert = $state(false);
-  let uhr;
+  let uhr: ReturnType<typeof setTimeout>;
 
   // Nachfahren wie auf der Reiseseite: 13 Werktage, jeder braucht eine bis vier Sekunden; ?fertig=n hält bei n an
   const halt = new URLSearchParams(location.search).get("fertig");
@@ -24,7 +24,7 @@
     lauf;
     if (halt !== null) return;
     tage = 0;
-    let t;
+    let t: ReturnType<typeof setTimeout>;
     const weiter = () => { t = setTimeout(() => { tage++; if (tage < 13) weiter(); }, 1000 + Math.random() * 3000); };
     weiter();
     return () => clearTimeout(t);

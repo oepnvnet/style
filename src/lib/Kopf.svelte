@@ -1,10 +1,28 @@
-<script>
+<script lang="ts" generics="E extends Sucheintrag">
+  import type { Snippet } from "svelte";
+  import type { Seite, Sucheintrag, Suchgruppe } from "./typen.ts";
   import Ebene from "./Ebene.svelte";
   import Rundknopf from "./Rundknopf.svelte";
   import Suche from "./Suche.svelte";
   import Symbol from "./Symbol.svelte";
   import Zeichen from "./Zeichen.svelte";
-  import { passend } from "./kopf.js";
+  import { passend } from "./kopf.ts";
+
+  interface Props {
+    eintraege?: Seite[];
+    mehr?: Seite[];
+    aktuell?: string;
+    start?: string;
+    gruppen?: Suchgruppe<E>[];
+    hinweis?: string;
+    platzhalter?: string;
+    onsuche?: (text: string) => void;
+    onwahl?: (eintrag: E) => void;
+    knoepfe?: Snippet;
+    onmodus?: (modus: "hell" | "dunkel") => void;
+    name?: string;
+    suche?: boolean;
+  }
 
   /**
    * Der eine Kopf jeder Seite: Zeichen, die Seiten, „Mehr“, Suche, eigene Knöpfe (etwa Teilen), hell oder dunkel.
@@ -22,12 +40,12 @@
   let {
     eintraege = [], mehr = [], aktuell, start = "/", gruppen = [], hinweis = "", platzhalter = "Halt, Ort, Linie oder Zug",
     onsuche, onwahl, knoepfe, onmodus, name = "Seiten", suche = true,
-  } = $props();
+  }: Props = $props();
 
   const id = $props.id();
   const ABSTAND = 24;
-  let innen = $state(), marke = $state(), leiste = $state(), mass = $state(), platz = $state();
-  let mehrKnopf = $state(), menueKnopf = $state(), sucheKnopf = $state();
+  let innen = $state<HTMLElement>(), marke = $state<HTMLElement>(), leiste = $state<HTMLElement>(), mass = $state<HTMLElement>(), platz = $state<HTMLElement>();
+  let mehrKnopf = $state<HTMLElement>(), menueKnopf = $state<HTMLElement>(), sucheKnopf = $state<HTMLElement>();
   let sichtbar = $state(eintraege.length);
   let mehrOffen = $state(false), menueOffen = $state(false), sucheOffen = $state(false), listeOffen = $state(false);
   let text = $state("");
@@ -55,7 +73,7 @@
   function passe() {
     if (!mass || !leiste) return;
     const breiten = [...mass.children].map((c) => c.getBoundingClientRect().width);
-    const mehrBreite = breiten.pop();
+    const mehrBreite = breiten.pop()!;
     if (leiste.clientWidth > 0) sichtbar = passend(breiten, leiste.clientWidth, mehrBreite, ABSTAND, mehr.length > 0);
     if (innen && platz && marke) {
       const i = innen.getBoundingClientRect(), p = platz.getBoundingClientRect(), m = marke.getBoundingClientRect();
@@ -76,7 +94,7 @@
 
   // Mehr und Menü liegen in der obersten Schicht, nicht hinter dem Knopf: beim Öffnen springt der Fokus hinein,
   // Escape bringt ihn zurück zum Knopf
-  function oeffne(welches) {
+  function oeffne(welches: "mehr" | "menue") {
     if (welches === "mehr") mehrOffen = !mehrOffen; else menueOffen = true;
     if (welches === "mehr" && !mehrOffen) return;
     requestAnimationFrame(() => document.getElementById(`${id}-${welches}`)?.querySelector("a")?.focus());
@@ -94,25 +112,25 @@
     const knopf = sucheKnopf?.querySelector("button");
     if (fokus && knopf?.offsetParent) knopf.focus();
   }
-  function sucheTaste(e) {
+  function sucheTaste(e: KeyboardEvent) {
     if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); schliesseSuche(); }
   }
-  function sucheRaus(e) {
-    const ziel = e.relatedTarget;
-    if (ziel && e.currentTarget.contains(ziel)) return;
+  function sucheRaus(e: FocusEvent) {
+    const ziel = e.relatedTarget as Node | null;
+    if (ziel && (e.currentTarget as Node).contains(ziel)) return;
     if (sucheKnopf?.contains(ziel)) return;
     sucheOffen = false;
   }
-  function gewaehlt(eintrag) {
+  function gewaehlt(eintrag: E) {
     text = "";
     schliesseSuche(false);
     onwahl?.(eintrag);
   }
 
   // „/“ springt in die Suche, außer man tippt gerade
-  function taste(e) {
+  function taste(e: KeyboardEvent) {
     if (!suche || e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-    const t = e.target;
+    const t = e.target as Element | null;
     if (t?.closest?.("input, textarea, select, [contenteditable='true']")) return;
     e.preventDefault();
     oeffneSuche();

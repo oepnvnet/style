@@ -1,8 +1,25 @@
-<script>
+<script lang="ts">
   import Ebene from "./Ebene.svelte";
   import Rahmen from "./Rahmen.svelte";
   import Symbol from "./Symbol.svelte";
-  import { MONATE, WOCHENTAGE, begrenze, heute as heuteAm, lang, lies, monatVon, plusMonate, plusTage, raster, teile, wochentag, zeige } from "./datum.js";
+  import { MONATE, WOCHENTAGE, begrenze, heute as heuteAm, lang, lies, monatVon, plusMonate, plusTage, raster, teile, wochentag, zeige } from "./datum.ts";
+
+  type Zeitraum = { von: string; bis: string };
+  interface Angaben {
+    name?: string;
+    wert?: string;
+    von?: string;
+    bis?: string;
+    min?: string;
+    max?: string;
+    moeglich?: (tag: string) => boolean | undefined;
+    platzhalter?: string;
+    fehler?: string;
+    disabled?: boolean;
+    heute?: string;
+    id?: string;
+  }
+  type Props = Angaben & ({ bereich?: false; onwahl?: (tag: string) => void } | { bereich: true; onwahl?: (zeitraum: Zeitraum) => void });
 
   /**
    * Wahl eines Tags oder eines Zeitraums, auf Deutsch, die Woche ab Montag. Werte ein und aus als JJJJ-MM-TT.
@@ -16,15 +33,18 @@
   let {
     name = "", wert = $bindable(""), von = $bindable(""), bis = $bindable(""), bereich = false, min = "", max = "", moeglich,
     platzhalter = "TT.MM.JJJJ", fehler: fremd = "", disabled = false, heute = heuteAm(), onwahl, id: eigeneId = "",
-  } = $props();
+  }: Props = $props();
+
+  const meldeTag = (tag: string) => (onwahl as ((tag: string) => void) | undefined)?.(tag);
+  const meldeZeitraum = (zeitraum: Zeitraum) => (onwahl as ((zeitraum: Zeitraum) => void) | undefined)?.(zeitraum);
 
   const vergeben = $props.id();
   const id = $derived(eigeneId || vergeben);
-  let feld = $state();
-  let knopf = $state();
-  let ebene = $state();
+  let feld = $state<HTMLInputElement>();
+  let knopf = $state<HTMLButtonElement>();
+  let ebene = $state<Ebene>();
   let offen = $state(false);
-  let ansicht = $state("tage"); // oder "monate"
+  let ansicht = $state<"tage" | "monate">("tage");
   let fokus = $state(""); // der Tag mit tabindex 0 im Raster
   let fokusImRaster = $state(false);
   let text = $state("");
@@ -37,23 +57,23 @@
 
   const monat = $derived(monatVon(fokus || heute));
   const tage = $derived(raster(monat));
-  const titel = $derived(`${MONATE[teile(monat).m - 1]} ${teile(monat).j}`);
-  const jahr = $derived(teile(monat).j);
+  const titel = $derived(`${MONATE[teile(monat)!.m - 1]} ${teile(monat)!.j}`);
+  const jahr = $derived(teile(monat)!.j);
 
-  const erlaubt = (t) => !!t && (!min || t >= min) && (!max || t <= max) && (moeglich ? moeglich(t) !== false : true);
+  const erlaubt = (t: string | null) => !!t && (!min || t >= min) && (!max || t <= max) && (moeglich ? moeglich(t) !== false : true);
   // Ein Monat ist erreichbar, wenn einer seiner Tage zwischen min und max liegt
-  const monatErlaubt = (erster) => {
+  const monatErlaubt = (erster: string) => {
     const letzter = plusTage(plusMonate(erster, 1), -1);
     return (!min || letzter >= min) && (!max || erster <= max);
   };
   const letzterTag = $derived(plusTage(plusMonate(monat, 1), -1));
-  const zweistellig = (n) => String(n).padStart(2, "0");
+  const zweistellig = (n: number) => String(n).padStart(2, "0");
 
   // Ausgewählt: im Bereich zählt während der Wahl der erste Klick
   const a = $derived(bereich ? (ersterTag || von) : wert);
   const b = $derived(bereich ? (ersterTag ? "" : bis) : "");
 
-  function oeffne(mitFokus) {
+  function oeffne(mitFokus: boolean) {
     if (disabled) return;
     fokus = begrenze(a || (max && heute > max ? max : heute), min, max);
     ansicht = "tage";
@@ -64,28 +84,28 @@
 
   function setzeFokus() {
     fokusImRaster = true;
-    requestAnimationFrame(() => document.querySelector(`[id="${id}-kalender"] [data-tag="${fokus}"]`)?.focus());
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[id="${id}-kalender"] [data-tag="${fokus}"]`)?.focus());
   }
 
-  function waehle(t) {
+  function waehle(t: string) {
     if (!erlaubt(t)) return;
     eigenerFehler = "";
     if (!bereich) {
       wert = t;
-      onwahl?.(t);
+      meldeTag(t);
       ebene?.schliesse(true);
       return;
     }
     if (!ersterTag) { ersterTag = t; fokus = t; return; }
     const [x, y] = ersterTag <= t ? [ersterTag, t] : [t, ersterTag];
     von = x; bis = y; ersterTag = "";
-    onwahl?.({ von: x, bis: y });
+    meldeZeitraum({ von: x, bis: y });
     ebene?.schliesse(true);
   }
 
-  function rasterTaste(e) {
+  function rasterTaste(e: KeyboardEvent) {
     const t = fokus;
-    let ziel;
+    let ziel: string;
     switch (e.key) {
       case "ArrowLeft": ziel = plusTage(t, -1); break;
       case "ArrowRight": ziel = plusTage(t, 1); break;
@@ -103,7 +123,7 @@
     setzeFokus();
   }
 
-  function blaettere(n) {
+  function blaettere(n: number) {
     fokus = begrenze(plusMonate(fokus || heute, n), min, max);
     // Steht die Begrenzung im alten Monat, zeigt man trotzdem den neuen, soweit erlaubt
   }
@@ -114,12 +134,12 @@
     if (s === anzeige) { eigenerFehler = ""; return; }
     if (!s) {
       eigenerFehler = "";
-      if (bereich) { von = ""; bis = ""; onwahl?.({ von: "", bis: "" }); } else { wert = ""; onwahl?.(""); }
+      if (bereich) { von = ""; bis = ""; meldeZeitraum({ von: "", bis: "" }); } else { wert = ""; meldeTag(""); }
       return;
     }
     const teileText = bereich ? s.split(/\s*(?:–|-(?!\d{2}-)|bis)\s*/).filter(Boolean) : [s];
-    const gelesen = teileText.map((x) => lies(x, heute));
-    if (gelesen.some((x) => !x) || (bereich && gelesen.length > 2)) {
+    const gelesen = teileText.map((x) => lies(x, heute)).filter((x) => x !== null);
+    if (gelesen.length < teileText.length || (bereich && gelesen.length > 2)) {
       eigenerFehler = `Schreib das Datum als TT.MM.JJJJ${bereich ? " bis TT.MM.JJJJ" : ""}, etwa ${zeige(heute)}.`;
       return;
     }
@@ -134,10 +154,10 @@
     if (bereich) {
       const [x, y = gelesen[0]] = [...gelesen].sort();
       von = x; bis = y;
-      onwahl?.({ von: x, bis: y });
+      meldeZeitraum({ von: x, bis: y });
     } else {
       wert = gelesen[0];
-      onwahl?.(gelesen[0]);
+      meldeTag(gelesen[0]);
     }
     fokus = gelesen[0];
   }
@@ -148,14 +168,14 @@
     if (t && offen) fokus = begrenze(t, min, max);
   }
 
-  function feldTaste(e) {
+  function feldTaste(e: KeyboardEvent) {
     if (e.key === "Enter") { e.preventDefault(); uebernimm(); ebene?.schliesse(false); }
     else if (e.key === "ArrowDown" && !e.ctrlKey) { e.preventDefault(); if (!offen) oeffne(true); else setzeFokus(); }
     else if (e.key === "Escape" && offen) { e.preventDefault(); ebene?.schliesse(false); }
   }
 
   // Auf dem Telefon öffnet ein Tipp ins Feld den Kalender als Blatt, ohne Tastatur
-  function feldDruck(e) {
+  function feldDruck(e: PointerEvent) {
     if (disabled) return;
     const telefon = typeof matchMedia === "function" && matchMedia("(max-width: 640px)").matches;
     if (e.pointerType === "touch" && telefon) { e.preventDefault(); oeffne(true); }
@@ -163,8 +183,8 @@
   }
 
   // Geht der Fokus aus dem Feld woandershin als in den Kalender, geht der Kalender zu
-  function feldWeg(e) {
-    const ziel = e.relatedTarget;
+  function feldWeg(e: FocusEvent) {
+    const ziel = e.relatedTarget as Element | null;
     if (!offen || !ziel || ziel === knopf || ziel.closest?.(`[id="${id}-kalender"]`)) return;
     ebene?.schliesse(false);
   }
@@ -175,7 +195,7 @@
   }
 
   // Lage eines Tags im gewählten Bereich, für das Band zwischen den Scheiben
-  function art(t) {
+  function art(t: string) {
     if (!t) return "";
     const ende = b || "";
     if (a && ende && a !== ende) {
@@ -185,7 +205,7 @@
     }
     return "";
   }
-  const gewaehlt = (t) => !!t && (t === a || t === b);
+  const gewaehlt = (t: string) => !!t && (t === a || t === b);
 </script>
 
 <Rahmen {name} fuer={id} nameId="{id}-name" {fehler} fehlerId="{id}-fehler" gesperrt={disabled} offen={offen && fokusImRaster}>
@@ -245,7 +265,7 @@
                   <button type="button" class="tag" class:heute={t === heute} class:an={gewaehlt(t)} data-tag={t}
                     tabindex={t === fokus ? 0 : -1} aria-label={lang(t)} aria-current={t === heute ? "date" : undefined}
                     aria-disabled={erlaubt(t) ? undefined : "true"}
-                    onclick={() => { fokus = t; waehle(t); }} onkeydown={rasterTaste}>{teile(t).t}</button>
+                    onclick={() => { fokus = t; waehle(t); }} onkeydown={rasterTaste}>{teile(t)!.t}</button>
                 </span>
               {:else}
                 <span class="zelle" role="gridcell"></span>
@@ -257,8 +277,8 @@
     {:else}
       <div class="monate">
         {#each MONATE as m, i}
-          <button type="button" class="monat" class:an={teile(monat).m === i + 1} disabled={!monatErlaubt(`${jahr}-${zweistellig(i + 1)}-01`)}
-            onclick={() => { fokus = begrenze(`${jahr}-${zweistellig(i + 1)}-${zweistellig(Math.min(teile(fokus || heute).t, 28))}`, min, max); ansicht = "tage"; setzeFokus(); }}>{m.slice(0, 3)}</button>
+          <button type="button" class="monat" class:an={teile(monat)!.m === i + 1} disabled={!monatErlaubt(`${jahr}-${zweistellig(i + 1)}-01`)}
+            onclick={() => { fokus = begrenze(`${jahr}-${zweistellig(i + 1)}-${zweistellig(Math.min(teile(fokus || heute)!.t, 28))}`, min, max); ansicht = "tage"; setzeFokus(); }}>{m.slice(0, 3)}</button>
         {/each}
       </div>
     {/if}

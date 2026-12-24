@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import Knopf from "../../lib/Knopf.svelte";
   import Rundknopf from "../../lib/Rundknopf.svelte";
   import Wahl from "../../lib/Wahl.svelte";

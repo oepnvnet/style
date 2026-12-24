@@ -1,12 +1,22 @@
-<script>
+<script lang="ts" generics="W extends string | number">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Option } from "./typen.ts";
+
+  interface Props extends HTMLAttributes<HTMLElement> {
+    seiten?: (Option<W> & { href?: string })[];
+    wert?: W;
+    name?: string;
+    onwahl?: (wert: W) => void;
+  }
+
   /**
    * Reiter für die Seiten einer Ansicht, etwa Überblick, Reise, Zahlen.
    * seiten: Liste aus { wert, name, href? }; mit `href` wird der Reiter ein Verweis.
    * wert: die aktuelle Seite, bindbar. name: Name der Leiste für Vorleser. onwahl(wert) läuft nach jedem Wechsel.
    */
-  let { seiten = [], wert = $bindable(), name = "", onwahl, ...rest } = $props();
+  let { seiten = [], wert = $bindable(), name = "", onwahl, ...rest }: Props = $props();
 
-  function waehle(s) {
+  function waehle(s: Option<W>) {
     if (s.wert === wert) return;
     wert = s.wert;
     onwahl?.(s.wert);

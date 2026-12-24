@@ -1,15 +1,16 @@
-<script>
+<script lang="ts">
+  import type { Component } from "svelte";
   import Zeichen from "../lib/Zeichen.svelte";
   import Symbol from "../lib/Symbol.svelte";
 
   // Jede Datei in blaetter/ ist ein Blatt; die Zahl vorn im Namen bestimmt die Reihenfolge.
-  const dateien = import.meta.glob("./blaetter/*.svelte", { eager: true });
+  const dateien = import.meta.glob<{ default: Component }>("./blaetter/*.svelte", { eager: true });
   const blaetter = Object.entries(dateien)
     .map(([pfad, modul]) => {
-      const [, nr, name] = pfad.match(/(\d+)-(.+)\.svelte$/);
+      const [, nr, name] = pfad.match(/(\d+)-(.+)\.svelte$/)!;
       return { nr, name: name.replaceAll("ue", "ü"), anker: name.toLowerCase(), Blatt: modul.default };
     })
-    .sort((a, b) => a.nr - b.nr);
+    .sort((a, b) => Number(a.nr) - Number(b.nr));
 
   // ?nur=2 zeigt ein Blatt allein, ?modus=dunkel beginnt dunkel (für Bildschirmfotos)
   const frage = new URLSearchParams(location.search);

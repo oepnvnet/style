@@ -1,9 +1,16 @@
-<script>
+<script lang="ts">
+  import type { HTMLButtonAttributes } from "svelte/elements";
+
+  interface Props extends HTMLButtonAttributes {
+    an?: boolean;
+    onwechsel?: (an: boolean) => void;
+  }
+
   /**
    * Schalter für An und Aus, wirkt sofort.
    * an: der Zustand, bindbar. children: die Beschriftung. onwechsel(an) läuft nach jedem Umschalten.
    */
-  let { an = $bindable(false), disabled = false, children, onwechsel, ...rest } = $props();
+  let { an = $bindable(false), disabled = false, children, onwechsel, ...rest }: Props = $props();
 
   function wechsle() {
     an = !an;

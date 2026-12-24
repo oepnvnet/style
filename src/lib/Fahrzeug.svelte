@@ -1,5 +1,14 @@
-<script>
-  import { halbmesser, RAND } from "./fahrzeug.js";
+<script lang="ts">
+  import type { SVGAttributes } from "svelte/elements";
+  import type { Fahrtstufe, Fahrzeugklasse } from "./typen.ts";
+  import { halbmesser, RAND } from "./fahrzeug.ts";
+
+  interface Props extends SVGAttributes<SVGSVGElement> {
+    stufe?: Fahrtstufe;
+    klasse?: Fahrzeugklasse;
+    art?: string;
+    gewaehlt?: boolean;
+  }
 
   /**
    * Ein Fahrzeug, wie es auf der Karte steht: ein Punkt in der Farbe seiner Verspätung, ohne gemeldete Zeiten nur ein
@@ -7,7 +16,7 @@
    * stufe: "gut", "zaeh", "schlecht" oder "ohne" (stufeVerspaetung). klasse und art bestimmen die Größe wie auf der
    * Karte (halbmesser). gewaehlt: größer und mit dunklem Rand, wie das gewählte Fahrzeug.
    */
-  let { stufe = "gut", klasse = "zug", art = "", gewaehlt = false, ...rest } = $props();
+  let { stufe = "gut", klasse = "zug", art = "", gewaehlt = false, ...rest }: Props = $props();
 
   const r = $derived(halbmesser(klasse, art) * (gewaehlt ? 1.6 : 1));
   const aussen = $derived(r + RAND + (gewaehlt ? 1.5 : 0));

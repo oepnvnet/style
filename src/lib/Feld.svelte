@@ -1,23 +1,36 @@
-<script>
+<script lang="ts">
+  import type { HTMLInputAttributes, HTMLInputTypeAttribute } from "svelte/elements";
+  import type { SymbolName } from "./symbole.ts";
   import Symbol from "./Symbol.svelte";
   import Fehlerzeile from "./Fehlerzeile.svelte";
+
+  interface Props extends Omit<HTMLInputAttributes, "name"> {
+    name: string;
+    wert?: string;
+    platzhalter?: string;
+    fehler?: string;
+    disabled?: boolean;
+    type?: HTMLInputTypeAttribute;
+    symbol?: SymbolName | "";
+    id?: string;
+  }
 
   /**
    * name: Beschriftung über dem Feld. wert: der Text, mit bind:wert gebunden.
    * fehler: Satz, der sagt, was nicht stimmt und was zu tun ist; färbt den Rand rot und steht direkt unter dem Feld,
    * über dem, was darunter kommt, damit die anderen Felder der Zeile stehen bleiben.
-   * symbol: Name aus symbole.js, steht am rechten Ende. Alles Weitere geht an das <input>.
+   * symbol: Name aus symbole.ts, steht am rechten Ende. Alles Weitere geht an das <input>.
    */
-  let { name, wert = $bindable(""), platzhalter = "", fehler = "", disabled = false, type = "text", symbol = "", id: eigeneId = "", ...rest } = $props();
+  let { name, wert = $bindable(""), platzhalter = "", fehler = "", disabled = false, type = "text", symbol = "", id: eigeneId = "", ...rest }: Props = $props();
 
   const vergeben = $props.id();
   const id = $derived(eigeneId || vergeben);
   const grundId = $derived(`${id}-grund`);
-  let feld;
+  let feld: HTMLInputElement;
 
   // Bei Datum und Zeit öffnet das Symbol die Auswahl des Browsers, dessen eigenes Symbol ist ausgeblendet
   const mitAuswahl = $derived(["date", "time", "datetime-local", "month", "week"].includes(type));
-  function zeigeAuswahl(e) {
+  function zeigeAuswahl(e: MouseEvent) {
     if (!mitAuswahl || disabled) return;
     e.preventDefault();
     feld.focus();

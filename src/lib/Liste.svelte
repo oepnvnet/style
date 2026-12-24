@@ -1,7 +1,20 @@
-<script>
+<script lang="ts" generics="W extends string | number">
+  import type { HTMLButtonAttributes } from "svelte/elements";
+  import type { Option } from "./typen.ts";
   import Ebene from "./Ebene.svelte";
   import Rahmen from "./Rahmen.svelte";
   import Symbol from "./Symbol.svelte";
+
+  interface Props extends Omit<HTMLButtonAttributes, "name"> {
+    name: string;
+    wert?: W | null;
+    optionen?: Option<W>[];
+    disabled?: boolean;
+    fehler?: string;
+    platzhalter?: string;
+    onwahl?: (wert: W) => void;
+    id?: string;
+  }
 
   /**
    * Auswahl aus einer festen Liste, sieht aus wie Feld; die Liste ist die eigene von oepnv.net, nicht die des Browsers.
@@ -11,12 +24,12 @@
    * Tasten: Pfeile, Pos1/Ende, Bild auf/ab, Buchstaben springen zur passenden Option, Enter oder Leertaste wählt,
    * Escape schließt ohne Wahl. Auf dem Telefon kommt die Liste als Blatt von unten.
    */
-  let { name, wert = $bindable(), optionen = [], disabled = false, fehler = "", platzhalter = "Bitte wählen", onwahl, id: eigeneId = "", ...rest } = $props();
+  let { name, wert = $bindable(), optionen = [], disabled = false, fehler = "", platzhalter = "Bitte wählen", onwahl, id: eigeneId = "", ...rest }: Props = $props();
 
   const vergeben = $props.id();
   const id = $derived(eigeneId || vergeben);
-  let knopf = $state();
-  let ebene = $state();
+  let knopf = $state<HTMLButtonElement>();
+  let ebene = $state<Ebene>();
   let offen = $state(false);
   let aktiv = $state(0);
 
@@ -33,20 +46,20 @@
     if (offen) ebene?.schliesse(false);
   }
 
-  function waehle(i) {
+  function waehle(i: number) {
     const o = optionen[i];
     schliesse();
     knopf?.focus();
     if (!o || o.wert === wert) return;
     wert = o.wert;
-    knopf.value = String(o.wert);
-    knopf.dispatchEvent(new Event("change", { bubbles: true }));
+    knopf!.value = String(o.wert);
+    knopf!.dispatchEvent(new Event("change", { bubbles: true }));
     onwahl?.(o.wert);
   }
 
   // Tippen springt zur nächsten Option, die mit dem Getippten beginnt; derselbe Buchstabe wieder geht weiter
-  let getippt = "", tippUhr;
-  function springe(zeichen) {
+  let getippt = "", tippUhr: ReturnType<typeof setTimeout>;
+  function springe(zeichen: string) {
     clearTimeout(tippUhr);
     tippUhr = setTimeout(() => (getippt = ""), 600);
     getippt += zeichen.toLocaleLowerCase("de");
@@ -61,7 +74,7 @@
     return -1;
   }
 
-  function taste(e) {
+  function taste(e: KeyboardEvent) {
     const n = optionen.length;
     if (!n || disabled) return;
     if (!offen) {
@@ -74,7 +87,7 @@
       }
       return;
     }
-    let ziel;
+    let ziel: number;
     switch (e.key) {
       case "ArrowDown": ziel = e.altKey ? aktiv : aktiv + 1; break;
       case "ArrowUp": if (e.altKey) { e.preventDefault(); waehle(aktiv); return; } ziel = aktiv - 1; break;

@@ -1,11 +1,16 @@
-<script>
+<script lang="ts">
+  interface Props {
+    id?: string;
+    text?: string;
+  }
+
   /**
    * Die Meldung unter einem Feld, das nicht stimmt. Intern, für Feld, Suche, Liste, Datumswahl.
    * Sie liegt über dem, was unter dem Feld kommt, und schiebt nichts: die anderen Felder der Zeile bleiben stehen.
    * Klicks gehen durch sie hindurch. Wo Felder Fehler zeigen können, gehört unter die Zeile Platz für zwei Zeilen (40).
    * id: für aria-describedby am Feld. text: der Satz; leer zeigt nichts.
    */
-  let { id, text = "" } = $props();
+  let { id, text = "" }: Props = $props();
 </script>
 
 {#if text}<p class="fehlerzeile" {id} role="alert">{text}</p>{/if}

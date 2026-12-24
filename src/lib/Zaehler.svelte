@@ -1,5 +1,14 @@
-<script>
-  import { band, drehung, lesbar, naechster, stand, stellenVon, verwischung } from "./zaehler.js";
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import { band, drehung, lesbar, naechster, stand, stellenVon, verwischung } from "./zaehler.ts";
+
+  interface Props extends HTMLAttributes<HTMLSpanElement> {
+    wert?: number;
+    rate?: number;
+    zeit?: number;
+    takt?: number;
+    groesse?: "text" | "gross";
+  }
 
   /**
    * Der laufende Zähler, etwa der Datenpunkte. Jede Ziffer steht in einem festen Fach so breit wie die breiteste
@@ -14,7 +23,7 @@
    * Das Drehen läuft nur, solange der Zähler zu sehen und der Reiter vorn ist. Jede Ziffer, die wechselt, rollt
    * weich weiter und ist dabei senkrecht unscharf, je schneller, desto mehr; oben und unten blendet das Fach weich aus.
    */
-  let { wert = 0, rate = 0, zeit, takt, groesse = "text", ...rest } = $props();
+  let { wert = 0, rate = 0, zeit, takt, groesse = "text", ...rest }: Props = $props();
 
   const uid = $props.id();
   // Ab so vielen Ziffern je Sekunde folgt eine Stelle dem Wert direkt (sie dreht ohnehin unscharf durch)
@@ -22,7 +31,7 @@
   // So schnell holt eine rollende Ziffer ihr Ziel ein (Zeitkonstante in Sekunden)
   const ROLLEN = 0.12;
 
-  let wurzel = $state();
+  let wurzel = $state<HTMLElement>();
   let stellen = $state(stellenVon(wert));
   let ansage = $state(lesbar(wert));
   let breite = $state(0.62); // em, wird gemessen
@@ -30,14 +39,14 @@
   // des Texts, sonst machte der Zähler seine Zeile höher und ragte aus ihr heraus
   let zeile = $state(0);
   let inhalt = 0; // Höhe der Schrift selbst (Ober- bis Unterlänge), Maß für die Unschärfe
-  let ziffer = $state(null); // Oberkante der Ziffer und Grundlinie im Fach, in Pixeln, für die Maske
+  let ziffer = $state<{ oben: number; grund: number } | null>(null); // Oberkante der Ziffer und Grundlinie im Fach, in Pixeln, für die Maske
 
   // Gezeigt wird außerhalb der Reaktivität: das Bild setzt nur transform, Svelte zeichnet nur neu, wenn eine Stelle dazukommt
   let gezeigt = wert;
   let basis = { wert, rate, seit: Date.now(), takt };
-  let baender = [];
-  let unschaerfe = []; // feGaussianBlur je Fach
-  let lage = []; // wie weit jedes Band gerade gedreht ist, 0 bis unter 10
+  let baender: HTMLElement[] = [];
+  let unschaerfe: Element[] = []; // feGaussianBlur je Fach
+  let lage: number[] = []; // wie weit jedes Band gerade gedreht ist, 0 bis unter 10
   let ruhig = false;
 
   const ziel = () => stand(basis.wert, basis.rate, basis.seit, Date.now(), basis.takt);
@@ -46,7 +55,7 @@
    * Stellt die Bänder auf den Wert v. dt: Sekunden seit dem letzten Bild (0: sofort, ohne Rollen). Schnelle Stellen
    * folgen direkt; langsame rollen vorwärts zu ihrer Ziffer. Die Unschärfe folgt der Geschwindigkeit jedes Bands.
    */
-  function zeichne(v, ganz, dt = 0) {
+  function zeichne(v: number, ganz: boolean, dt = 0) {
     const n = stellenVon(v);
     if (n !== stellen) { stellen = n; lage = []; return; } // das Bild danach findet die neuen Fächer
     const d = drehung(ganz ? Math.floor(v) : v, n);
@@ -72,14 +81,14 @@
   // Fächer neu einsammeln, wenn sich ihre Zahl ändert
   $effect(() => {
     stellen;
-    baender = [...wurzel.querySelectorAll(".band")];
-    unschaerfe = [...wurzel.querySelectorAll("feGaussianBlur")];
+    baender = [...wurzel!.querySelectorAll<HTMLElement>(".band")];
+    unschaerfe = [...wurzel!.querySelectorAll("feGaussianBlur")];
     zeichne(gezeigt, false);
   });
 
   // Breite eines Fachs: die breiteste Ziffer der Schrift, gemessen, sobald die Schrift da ist
   // Wo im Fach die Ziffer steht: Oberkante der 0 und Grundlinie in Pixeln ab der Oberkante des Fachs
-  function lage0(stil, hoehe) {
+  function lage0(stil: CSSStyleDeclaration, hoehe: number) {
     const ctx = typeof document !== "undefined" && document.createElement("canvas").getContext?.("2d");
     if (!ctx) return null;
     ctx.font = `${stil.fontWeight} ${stil.fontSize} ${stil.fontFamily}`;
@@ -92,15 +101,15 @@
 
   $effect(() => {
     const miss = () => {
-      const lineal = wurzel.querySelector(".lineal");
-      const stil = getComputedStyle(wurzel);
+      const lineal = wurzel!.querySelector(".lineal")!;
+      const stil = getComputedStyle(wurzel!);
       const gr = parseFloat(stil.fontSize) || 16;
       // Das Fach folgt der Laufweite des Texts drumherum (große Schrift läuft enger)
       const lauf = parseFloat(stil.letterSpacing) || 0;
       const w = Math.max(...[...lineal.children].map((c) => c.getBoundingClientRect().width));
       // Die Ziffern haben Vorbreite an beiden Seiten: 0,03 em enger berührt sich nichts und läuft ruhiger
       if (w > 0) breite = Math.ceil(((w + lauf) / gr - .03) * 1000) / 1000;
-      const h = wurzel.querySelector(".mass")?.getBoundingClientRect().height;
+      const h = wurzel!.querySelector(".mass")?.getBoundingClientRect().height ?? 0;
       if (h > 0) {
         inhalt = h;
         const lh = parseFloat(stil.lineHeight); // "normal" ergibt NaN: dann ist die Zeile so hoch wie die Schrift
@@ -114,16 +123,16 @@
 
   $effect(() => {
     ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let sichtbar = true, bild = 0, takt = 0, letzte = 0;
+    let sichtbar = true, bild = 0, takt: ReturnType<typeof setInterval> | undefined, letzte = 0;
 
-    const schritt = (t) => {
+    const schritt = (t: number) => {
       const dt = letzte ? (t - letzte) / 1000 : 0;
       letzte = t;
       gezeigt = naechster(gezeigt, ziel(), basis.rate, Math.min(dt, 0.1));
       zeichne(gezeigt, false, Math.min(dt, 0.1));
       bild = requestAnimationFrame(schritt);
     };
-    const halte = () => { cancelAnimationFrame(bild); clearInterval(takt); bild = 0; takt = 0; letzte = 0; };
+    const halte = () => { cancelAnimationFrame(bild); clearInterval(takt); bild = 0; takt = undefined; letzte = 0; };
     const lauf = () => {
       halte();
       if (!sichtbar || document.hidden) return;
@@ -136,7 +145,7 @@
 
     const beobachter = typeof IntersectionObserver === "function"
       ? new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; lauf(); }) : null;
-    beobachter?.observe(wurzel);
+    beobachter?.observe(wurzel!);
     document.addEventListener("visibilitychange", lauf);
     // Eine neue Messung: läuft das Bild, holt es sie weich ein (naechster); sonst zeigt sie sich sofort. Nie zurück.
     const neu = () => { if (bild) return; gezeigt = Math.max(gezeigt, ziel()); zeichne(gezeigt, true); };
@@ -146,7 +155,7 @@
     return () => { halte(); clearInterval(sage); beobachter?.disconnect(); document.removeEventListener("visibilitychange", lauf); };
   });
 
-  let neuMessung = null;
+  let neuMessung: (() => void) | null = null;
   $effect(() => {
     wert; rate; zeit; takt;
     neuMessung?.();

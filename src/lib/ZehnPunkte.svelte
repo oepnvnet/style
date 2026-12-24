@@ -1,6 +1,13 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+
+  interface Props extends HTMLAttributes<HTMLSpanElement> {
+    von: number;
+    groesse?: number;
+  }
+
   /** Ein Anteil als zehn Punkte. von: wie viele der zehn gelb sind (0 bis 10). groesse: Punkt in Pixeln. */
-  let { von, groesse = 20, ...rest } = $props();
+  let { von, groesse = 20, ...rest }: Props = $props();
 
   const voll = $derived(Math.max(0, Math.min(10, Math.round(von))));
 </script>

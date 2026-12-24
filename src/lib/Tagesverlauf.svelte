@@ -1,10 +1,21 @@
-<script>
-  import { stufe, prozent } from "./stufe.js";
-  import { spaet, spaetOben } from "./spaet.js";
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import { stufe, prozent } from "./stufe.ts";
+  import { spaet, spaetOben } from "./spaet.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    werte?: ({ anteil?: number | null } | null | undefined)[];
+    gewaehlt?: number | null;
+    wahlbar?: boolean;
+    ab?: number;
+    zeitraum?: string | null;
+    legende?: boolean;
+    onwahl?: (stunde: number) => void;
+  }
 
   /**
    * Der Tag in 24 Säulen. werte: je Stunde { anteil }, der pünktliche Anteil in Prozent. Die Höhe ist, was zu spät kam
-   * oder ausfiel (100 minus anteil), von 0 bis zu einer runden Obergrenze, die gerade reicht (spaet.js): so ist die
+   * oder ausfiel (100 minus anteil), von 0 bis zu einer runden Obergrenze, die gerade reicht (spaet.ts): so ist die
    * Stunde mit den meisten Verspätungen die höchste Säule. Links stehen 0 %, die Mitte und die Obergrenze mit „zu spät“.
    * Die Farbe folgt dem pünktlichen Anteil in denselben drei Stufen wie überall; unter den Stunden steht eine kurze
    * Zeile, was die Farben heißen (und bei laufenden 24 Stunden der Zeitraum).
@@ -16,39 +27,40 @@
    * zeitraum: kurze Angabe unter der Achse (Vorgabe: „Letzte 24 Stunden“, wenn ab ≠ 0, sonst leer).
    * legende: false blendet die Farben-Zeile aus (Vorgabe: true, sobald es Daten gibt).
    */
-  let { werte = [], gewaehlt = $bindable(null), wahlbar = false, ab = 0, zeitraum = null, legende = true, onwahl, ...rest } = $props();
+  let { werte = [], gewaehlt = $bindable(null), wahlbar = false, ab = 0, zeitraum = null, legende = true, onwahl, ...rest }: Props = $props();
 
-  const uhr = (i) => (((ab + i) % 24) + 24) % 24;
+  const uhr = (i: number) => (((ab + i) % 24) + 24) % 24;
 
-  const da = (w) => w != null && Number.isFinite(w.anteil);
+  const da = (w: { anteil?: number | null } | null | undefined): w is { anteil: number } => w != null && Number.isFinite(w.anteil);
   const stunden = $derived(Array.from({ length: 24 }, (_, h) => h).filter((h) => da(werte[h])));
-  const oben = $derived(spaetOben(stunden.map((h) => spaet(werte[h].anteil))));
+  const oben = $derived(spaetOben(stunden.map((h) => spaet(werte[h]!.anteil!))));
   const saeulen = $derived(
     Array.from({ length: 24 }, (_, h) => {
-      if (!da(werte[h])) return { h, uhr: uhr(h), leer: true, wort: `${uhr(h)} Uhr: keine Daten` };
-      const s = spaet(werte[h].anteil);
+      const w = werte[h];
+      if (!da(w)) return { h, uhr: uhr(h), leer: true, wort: `${uhr(h)} Uhr: keine Daten` };
+      const s = spaet(w.anteil);
       // Eine Säule knapp über 0 % bleibt als schmaler Streifen sichtbar
       const hoehe = s > 0 ? Math.max(2, (s / oben) * 100) : 0;
-      return { h, uhr: uhr(h), stufe: stufe(werte[h].anteil), hoehe, wort: `${uhr(h)} Uhr: ${prozent(s)} zu spät` };
+      return { h, uhr: uhr(h), stufe: stufe(w.anteil), hoehe, wort: `${uhr(h)} Uhr: ${prozent(s)} zu spät` };
     }),
   );
   const leer = $derived(!stunden.length);
   const rollend = $derived((((ab % 24) + 24) % 24) !== 0);
   const zeitText = $derived(zeitraum ?? (rollend ? "Letzte 24 Stunden" : ""));
   const zeigeFuss = $derived(Boolean(zeitText) || (legende && !leer));
-  const imFenster = (h) => gewaehlt != null && h >= gewaehlt && h < gewaehlt + 3;
+  const imFenster = (h: number) => gewaehlt != null && h >= gewaehlt && h < gewaehlt + 3;
 
-  let gruppe = $state();
+  let gruppe = $state<HTMLElement>();
 
-  function waehle(ab, fokus = false) {
+  function waehle(ab: number, fokus = false) {
     gewaehlt = Math.max(0, Math.min(21, ab));
     onwahl?.(gewaehlt);
     if (fokus) gruppe?.querySelectorAll("button")[gewaehlt + 1]?.focus();
   }
 
-  function taste(e) {
+  function taste(e: KeyboardEvent) {
     const jetzt = gewaehlt ?? 0;
-    const ziel = { ArrowLeft: jetzt - 1, ArrowDown: jetzt - 1, ArrowRight: jetzt + 1, ArrowUp: jetzt + 1, Home: 0, End: 21 }[e.key];
+    const ziel = ({ ArrowLeft: jetzt - 1, ArrowDown: jetzt - 1, ArrowRight: jetzt + 1, ArrowUp: jetzt + 1, Home: 0, End: 21 } as Record<string, number | undefined>)[e.key];
     if (ziel === undefined) return;
     e.preventDefault();
     waehle(gewaehlt == null ? 0 : ziel, true);

@@ -1,6 +1,8 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+
   /** Kleine Blase beim Zeigen auf einen Wert, etwa „17 Uhr: 79 % pünktlich“. Wo sie steht, bestimmt die Seite. */
-  let { children, ...rest } = $props();
+  let { children, ...rest }: HTMLAttributes<HTMLSpanElement> = $props();
 </script>
 
 <span class="blase" role="tooltip" {...rest}>{@render children?.()}</span>

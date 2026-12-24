@@ -1,5 +1,14 @@
-<script>
+<script lang="ts" generics="W extends string | number | boolean | null">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Option } from "./typen.ts";
   import { untrack } from "svelte";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    optionen?: Option<W>[];
+    wert?: W;
+    name?: string;
+    onwahl?: (wert: W) => void;
+  }
 
   /**
    * Eine von wenigen, etwa Gestern, Heute, Datum. Alle Optionen liegen in einer umrandeten Spur so hoch und rund wie
@@ -8,26 +17,26 @@
    * optionen: Liste aus { wert, name }. wert: die gewählte Option, bindbar.
    * name: Name der Gruppe für Vorleser. onwahl(wert) läuft nach jeder Wahl. Pfeiltasten wechseln die Wahl.
    */
-  let { optionen = [], wert = $bindable(), name = "", onwahl, ...rest } = $props();
+  let { optionen = [], wert = $bindable(), name = "", onwahl, ...rest }: Props = $props();
 
   // Nur eine Option ist mit Tab erreichbar: die gewählte, sonst die erste
   const gewaehlt = $derived(optionen.findIndex((o) => o.wert === wert));
   const fokus = $derived(Math.max(0, gewaehlt));
 
-  let gruppe = $state();
-  let pille = $state(null); // { links, breite } der gewählten Option in Pixeln
+  let gruppe = $state<HTMLElement>();
+  let pille = $state<{ links: number; breite: number } | null>(null); // { links, breite } der gewählten Option in Pixeln
   let gleitet = $state(false); // erst nach dem ersten Setzen gleitet die Pille, sonst flöge sie beim Laden herein
 
   function miss() {
-    const b = gewaehlt >= 0 ? gruppe?.children[gewaehlt + 1] : null; // children[0] ist die Pille
+    const b = gewaehlt >= 0 ? gruppe?.children[gewaehlt + 1] as HTMLElement : null; // children[0] ist die Pille
     const neu = b ? { links: b.offsetLeft, breite: b.offsetWidth } : null;
     if (neu?.links !== pille?.links || neu?.breite !== pille?.breite) pille = neu;
   }
 
   // Rollt die Spur, bis die gewählte Option ganz zu sehen ist: sonst stünde die Wahl auf schmalen Schirmen außerhalb
   function zeige() {
-    const b = gewaehlt >= 0 ? gruppe?.children[gewaehlt + 1] : null;
-    if (!b) return;
+    const b = gewaehlt >= 0 ? gruppe?.children[gewaehlt + 1] as HTMLElement : null;
+    if (!gruppe || !b) return;
     const links = b.offsetLeft, rechts = links + b.offsetWidth, rand = 4;
     if (links - rand < gruppe.scrollLeft) gruppe.scrollLeft = Math.max(0, links - rand);
     else if (rechts + rand > gruppe.scrollLeft + gruppe.clientWidth) gruppe.scrollLeft = rechts + rand - gruppe.clientWidth;
@@ -46,26 +55,26 @@
   $effect(() => {
     if (typeof ResizeObserver !== "function") return;
     const beobachter = new ResizeObserver(() => miss());
-    beobachter.observe(gruppe);
+    beobachter.observe(gruppe!);
     return () => beobachter.disconnect();
   });
 
-  function waehle(o) {
+  function waehle(o: Option<W>) {
     if (o.wert === wert) return;
     wert = o.wert;
     onwahl?.(o.wert);
   }
 
-  function taste(e, i) {
-    const schritt = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    let ziel;
+  function taste(e: KeyboardEvent, i: number) {
+    const schritt = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number | undefined>)[e.key];
+    let ziel: number;
     if (schritt) ziel = (i + schritt + optionen.length) % optionen.length;
     else if (e.key === "Home") ziel = 0;
     else if (e.key === "End") ziel = optionen.length - 1;
     else return;
     e.preventDefault();
     waehle(optionen[ziel]);
-    gruppe.children[ziel + 1]?.focus();
+    (gruppe!.children[ziel + 1] as HTMLElement | undefined)?.focus();
   }
 </script>
 

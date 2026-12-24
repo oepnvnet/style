@@ -1,7 +1,16 @@
-<script>
+<script lang="ts" generics="O extends Ranglistenort">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Ranglistenort } from "./typen.ts";
   import Knopf from "./Knopf.svelte";
-  import { prozent, stufe } from "./stufe.js";
-  import { rangliste, ausschnitt } from "./vergleich.js";
+  import { prozent, stufe } from "./stufe.ts";
+  import { rangliste, ausschnitt } from "./vergleich.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    orte?: O[];
+    gewaehlt?: string | null;
+    onwahl?: (ort: O) => void;
+    menge?: string;
+  }
 
   /**
    * Orte oder Halte nach Pünktlichkeit als Rangliste: Platz, Name, Balken von 0 bis 100 % in der Farbe ihrer Stufe
@@ -10,7 +19,7 @@
    * Gezeigt werden die drei besten, der gewählte Ort mit zwei Nachbarn je Seite und die drei letzten; der Knopf darunter zeigt alle.
    * onwahl(ort) meldet die Wahl eines Orts. menge: Wort für Lücke und Knopf (Vorgabe „Orte“, z. B. „Halte“).
    */
-  let { orte = [], gewaehlt = null, onwahl, menge = "Orte", ...rest } = $props();
+  let { orte = [], gewaehlt = null, onwahl, menge = "Orte", ...rest }: Props = $props();
 
   let alle = $state(false);
   const liste = $derived(rangliste(orte));
@@ -24,14 +33,15 @@
   <div class="raster">
     <ol>
       {#each zeilen as z, i (z.ort?.name ?? `luecke-${i}`)}
-        {#if z.luecke}
+        {#if !z.ort}
           <li class="luecke" aria-hidden="true">{z.luecke} {z.luecke === 1 ? einzahl : mehrzahl}</li>
         {:else}
-          {@const an = z.ort.name === gewaehlt}
+          {@const ort = z.ort}
+          {@const an = ort.name === gewaehlt}
           {@const w = Math.max(0, Math.min(100, z.ort.anteil))}
           <li class="ort" class:an value={z.platz} aria-current={an ? "true" : undefined}>
             {#if onwahl}
-              <button class="zeile wahl" type="button" onclick={() => onwahl(z.ort)} aria-label={`Platz ${z.platz}: ${z.ort.name}, ${prozent(z.ort.anteil)} pünktlich`}>
+              <button class="zeile wahl" type="button" onclick={() => onwahl(ort)} aria-label={`Platz ${z.platz}: ${z.ort.name}, ${prozent(z.ort.anteil)} pünktlich`}>
                 <span class="platz">{z.platz}</span>
                 <span class="name">{z.ort.name}</span>
                 <span class="spur"><span class="skala"><span class="bahn" aria-hidden="true"><i class={stufe(z.ort.anteil)} class:leer={w <= 0} style:width="{w}%"></i></span><span class="wert">{prozent(z.ort.anteil)}</span></span></span>

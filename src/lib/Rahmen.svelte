@@ -1,5 +1,17 @@
-<script>
+<script lang="ts">
+  import type { Snippet } from "svelte";
   import Fehlerzeile from "./Fehlerzeile.svelte";
+
+  interface Props {
+    name?: string;
+    fuer?: string;
+    nameId?: string;
+    fehler?: string;
+    fehlerId?: string;
+    offen?: boolean;
+    gesperrt?: boolean;
+    children: Snippet;
+  }
 
   /**
    * Name über der Form, die 44 hohe runde Form und die Fehlerzeile darunter; intern, für Liste, Datumswahl und
@@ -7,7 +19,7 @@
    * mit der id nameId für aria-labelledby. fehler/fehlerId: Satz und id der Fehlerzeile. offen: zeigt den Fokusrand,
    * solange die Ebene offen ist. gesperrt: grau.
    */
-  let { name = "", fuer = "", nameId, fehler = "", fehlerId, offen = false, gesperrt = false, children } = $props();
+  let { name = "", fuer = "", nameId, fehler = "", fehlerId, offen = false, gesperrt = false, children }: Props = $props();
 </script>
 
 <div class="rahmen">

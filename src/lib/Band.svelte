@@ -1,19 +1,25 @@
-<script>
-  import { prozent } from "./stufe.js";
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Stufe } from "./typen.ts";
+  import { prozent } from "./stufe.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    teile?: { name: string; anteil: number; stufe?: Stufe | "neutral" }[];
+  }
 
   /**
    * Ein Ganzes in Teilen, je Teil eine Zeile: Name, Balken von 0 bis 100 % mit gemeinsamer Nulllinie und sichtbarer
    * 100-%-Marke, und der Wert direkt am Ende seines Balkens. Name und Zahl stehen beim Balken, es braucht keinen Schlüssel.
    * teile: [{ name, anteil, stufe }], anteil in Prozent, stufe "gut", "zaeh", "schlecht" oder "neutral" (Vorgabe) färbt den Balken.
    */
-  let { teile = [], ...rest } = $props();
+  let { teile = [], ...rest }: Props = $props();
 
   const FARBE = { gut: "var(--f-gut)", zaeh: "var(--f-zaeh)", schlecht: "var(--f-schlecht)", neutral: "var(--tinte-2)" };
 
   const zeilen = $derived(
     teile.map((t) => {
       const p = Math.max(0, Math.min(100, t.anteil));
-      return { ...t, anteil: p, stufe: t.stufe ?? "neutral", wert: prozent(t.anteil, 1) };
+      return { ...t, anteil: p, stufe: t.stufe ?? ("neutral" as const), wert: prozent(t.anteil, 1) };
     }),
   );
   const wertCh = $derived(Math.max(5.5, ...zeilen.map((z) => z.wert.length)) + 1);

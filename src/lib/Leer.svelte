@@ -1,10 +1,19 @@
-<script>
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { HTMLAttributes } from "svelte/elements";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    titel: string;
+    fehler?: boolean;
+    aktion?: Snippet;
+  }
+
   /**
    * Für einen ganzen Bereich, wenn nichts da ist oder nichts geladen werden konnte.
    * titel: ein Satz, was fehlt und warum. children: ein leiserer Satz, was jetzt geht. aktion: ein Knopf, der weiterhilft.
    * fehler: es ging etwas schief; dann wird der Bereich vorgelesen, sobald er erscheint.
    */
-  let { titel, fehler = false, children, aktion, ...rest } = $props();
+  let { titel, fehler = false, children, aktion, ...rest }: Props = $props();
 </script>
 
 <div class="leer" role={fehler ? "alert" : undefined} {...rest}>

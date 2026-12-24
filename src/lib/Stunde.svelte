@@ -1,9 +1,16 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+
+  interface Props extends HTMLAttributes<HTMLSpanElement> {
+    stunde: number | string;
+    klein?: boolean;
+  }
+
   /**
    * Die gelbe Stundenscheibe der Abfahrtstafel. stunde: 0 bis 23. klein: 48 statt 64 Pixel, für Telefone.
    * Am Rand steht leise ein Zifferblatt; der Strich der Stunde ist länger und dunkel, wie die Spitze des Stundenzeigers.
    */
-  let { stunde, klein = false, ...rest } = $props();
+  let { stunde, klein = false, ...rest }: Props = $props();
 
   const STRICHE = Array.from({ length: 12 }, (_, i) => i * 30);
   const winkel = $derived((((Number(stunde) % 12) + 12) % 12) * 30);

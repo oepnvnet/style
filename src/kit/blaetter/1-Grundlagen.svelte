@@ -1,17 +1,17 @@
-<script>
+<script lang="ts">
   import Zeichen from "../../lib/Zeichen.svelte";
   import Symbol from "../../lib/Symbol.svelte";
-  import { SYMBOLE } from "../../lib/symbole.js";
+  import { SYMBOLE, type SymbolName } from "../../lib/symbole.ts";
 
   const farben = [
     ["Gelb", "--gelb"], ["Tinte", "--tinte"], ["Tinte 2", "--tinte-2"], ["Tinte 3", "--tinte-3"], ["Linie", "--linie-2"], ["Fläche", "--flaeche"], ["Grund", "--grund"],
     ["Pünktlich", "--f-gut"], ["Später", "--f-zaeh"], ["Ausgefallen", "--f-schlecht"],
   ];
-  const namen = { suche: "Suche", zurueck: "Zurück", weiter: "Weiter", unten: "Aufklappen", zu: "Schließen", haken: "Erledigt", plus: "Hinzufügen", teilen: "Teilen", kalender: "Datum", uhr: "Zeit",
+  const namen: Partial<Record<string, string>> = { suche: "Suche", zurueck: "Zurück", weiter: "Weiter", unten: "Aufklappen", zu: "Schließen", haken: "Erledigt", plus: "Hinzufügen", teilen: "Teilen", kalender: "Datum", uhr: "Zeit",
     filter: "Filter", info: "Hinweis", warnung: "Vorsicht", aufzug: "Aufzug", rolltreppe: "Rolltreppe", sonne: "Hell", mond: "Dunkel", laden: "Lädt" };
 
   // Die Werte stehen in grund.css; hier werden sie nur abgelesen, damit die Seite nie etwas anderes zeigt als gilt
-  let werte = $state({});
+  let werte = $state<Record<string, string>>({});
   $effect(() => {
     const lies = () => {
       const stil = getComputedStyle(document.documentElement);
@@ -56,7 +56,7 @@
 
 <h3>Symbole</h3>
 <div class="symbole">
-  {#each Object.keys(SYMBOLE) as name}
+  {#each Object.keys(SYMBOLE) as SymbolName[] as name}
     <span><Symbol {name} />{namen[name] ?? name}<Symbol {name} groesse="klein" /></span>
   {/each}
 </div>

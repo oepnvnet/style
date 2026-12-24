@@ -10,16 +10,18 @@
   ],
   "exports": {
     ".": {
-      "svelte": "./src/lib/index.js",
-      "default": "./src/lib/index.js"
+      "types": "./src/lib/index.ts",
+      "svelte": "./src/lib/index.ts",
+      "default": "./src/lib/index.ts"
     },
     "./grund.css": "./src/lib/grund.css",
-    "./daten/laender": "./src/lib/daten/laender.js"
+    "./daten/laender": "./src/lib/daten/laender.ts"
   },
-  "svelte": "./src/lib/index.js",
+  "svelte": "./src/lib/index.ts",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check": "svelte-check",
     "test": "vitest run"
   },
   "peerDependencies": {
@@ -28,8 +30,11 @@
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
     "@testing-library/svelte": "^5.2.0",
+    "@types/node": "^22.20.8",
     "jsdom": "^25.0.0",
     "svelte": "^5.0.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
     "vite": "^6.0.0",
     "vitest": "^3.0.0"
   },

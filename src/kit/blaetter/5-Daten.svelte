@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import ZehnPunkte from "../../lib/ZehnPunkte.svelte";
   import Band from "../../lib/Band.svelte";
   import Zustand from "../../lib/Zustand.svelte";
@@ -16,11 +16,12 @@
   import Kreuztabelle from "../../lib/Kreuztabelle.svelte";
   import Planmarke from "../../lib/Planmarke.svelte";
   import Tagestreifen from "../../lib/Tagestreifen.svelte";
+  import type { Kartenort, Ranglistenort, Streifentag, Stufe } from "../../lib/typen.ts";
 
   // 90 Tage einer Statusseite: die ersten 60 ohne Messung, zwei Störungen
   const REIHE = Array.from({ length: 90 }, (_, i) => {
     const tag = new Date(Date.UTC(2026, 11, 17) - (89 - i) * 864e5).toISOString().slice(0, 10);
-    const stufe = i < 60 ? "" : i === 74 ? "zaeh" : i === 86 ? "schlecht" : "gut";
+    const stufe: Stufe | "" = i < 60 ? "" : i === 74 ? "zaeh" : i === 86 ? "schlecht" : "gut";
     const text = `${tag}: ${{ "": "keine Messung", gut: "ohne Störung", zaeh: "25 Minuten gestört", schlecht: "3 Stunden ausgefallen" }[stufe]}`;
     return { tag, stufe, text };
   });
@@ -31,11 +32,11 @@
   const kurzVor = { wert: 9999999000, rate: 120, zeit: Date.now() };
 
   // Beispieldaten wie in den Entwürfen: der Anteil je Ort ist aus dem Namen erfunden
-  const wert = (name) => 79 + (([...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7) >>> 0) % 19);
+  const wert = (name: string) => 79 + (([...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7) >>> 0) % 19);
   // Einwohner in Tausend, gerundet: bei Gedränge wird der größere Ort beschriftet
-  const EINWOHNER = { Berlin: 3755, Hamburg: 1892, "München": 1512, "Köln": 1084, Frankfurt: 773, Stuttgart: 633, "Düsseldorf": 631, Leipzig: 616,
+  const EINWOHNER: Partial<Record<string, number>> = { Berlin: 3755, Hamburg: 1892, "München": 1512, "Köln": 1084, Frankfurt: 773, Stuttgart: 633, "Düsseldorf": 631, Leipzig: 616,
     Dortmund: 595, Essen: 584, Bremen: 569, Dresden: 563, Hannover: 548, "Nürnberg": 526, Duisburg: 503, Mannheim: 315, Karlsruhe: 308, Kassel: 202, Erfurt: 214 };
-  const ORTE = Object.entries({
+  const ORTE: (Kartenort & Ranglistenort)[] = Object.entries<[number, number, number]>({
     Hamburg: [9.99, 53.55, 3], Berlin: [13.4, 52.52, 3], "München": [11.58, 48.14, 3], "Köln": [6.96, 50.94, 3], Frankfurt: [8.68, 50.11, 3], Stuttgart: [9.18, 48.78, 3],
     "Düsseldorf": [6.78, 51.23, 2], Leipzig: [12.37, 51.34, 3], Dortmund: [7.47, 51.51, 2], Essen: [7.01, 51.46, 2], Bremen: [8.8, 53.08, 3], Dresden: [13.74, 51.05, 3],
     Hannover: [9.73, 52.38, 3], "Nürnberg": [11.08, 49.45, 3], Duisburg: [6.76, 51.43, 1], Bochum: [7.22, 51.48, 1], Wuppertal: [7.15, 51.26, 1], Bielefeld: [8.53, 52.02, 1],
@@ -54,14 +55,14 @@
   // Ulm mit einem schlechten Tag: die Achse reicht dann bis 40 %
   const MIT_ULM = ORTE.map((o) => (o.name === "Ulm" ? { ...o, anteil: 41 } : o));
   // Für die Rangliste: 80 Orte mit Zehnteln wie in echten Daten, Ulm weit unten, Stuttgart gewählt
-  const zehntel = (name) => (([...name].reduce((s, c) => (s * 17 + c.charCodeAt(0)) | 0, 3) >>> 0) % 10) / 10;
+  const zehntel = (name: string) => (([...name].reduce((s, c) => (s * 17 + c.charCodeAt(0)) | 0, 3) >>> 0) % 10) / 10;
   const ACHTZIG = [...MIT_ULM, ...["Erlangen", "Darmstadt", "Bamberg", "Bayreuth", "Landshut", "Hildesheim", "Gera", "Zwickau"].map((name) => ({ name }))]
     .map((o) => ({ name: o.name, anteil: o.name === "Ulm" ? 41.2 : wert(o.name) + zehntel(o.name) }));
   let vergleich = $state("Stuttgart");
 
   // Für Balkenliste, Verlauf und Kreuztabelle: Minuten je Linie, 60 Tage, Stunde × Wochentag
   const LINIEN = ["RE 1", "RE 4", "RB 33", "S 6", "S 11", "RE 42", "RB 48", "S 1", "RE 13", "RB 27", "S 68"].map((name, i) => ({ name, wert: Math.round((7.4 - i * 0.6 + (i % 3) * 0.4) * 10) / 10 }));
-  const minuten = (w) => `${w.toLocaleString("de-DE", { maximumFractionDigits: 1 })} min`;
+  const minuten = (w: number) => `${w.toLocaleString("de-DE", { maximumFractionDigits: 1 })} min`;
   const SECHZIG = Array.from({ length: 60 }, (_, i) => {
     const zeit = new Date(Date.UTC(2026, 9, 19 + i)).toISOString().slice(0, 10);
     const wt = new Date(zeit).getUTCDay();
@@ -73,7 +74,7 @@
   const KREUZ = STUNDEN.map((_, z) => WOCHENTAGE.map((_, s) => (s === 6 && z === 0 ? null : { wert: 95 - z * 1.3 - (s === 4 ? 6 : 0) - (z === 5 ? 8 : 0) + (s > 4 ? 4 : 0) })));
 
   // Für die Planmarke: vier Abfahrten auf derselben Strecke bis +50 min
-  const MARKEN = [
+  const MARKEN: { name: string; meist: number; spaet: number; nie?: boolean; stufe: Stufe }[] = [
     { name: "ICE 91", meist: 0, spaet: 2, stufe: "gut" },
     { name: "RE5", meist: 4, spaet: 5, stufe: "gut" },
     { name: "RE8", meist: 10, spaet: 31, stufe: "schlecht" },
@@ -81,7 +82,7 @@
   ];
   // Für den Tagestreifen: drei Werktage, dann dreizehn
   const TAG_NAMEN = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-  const tagAus = (tag, mehr, verpasst = false) => {
+  const tagAus = (tag: string, mehr: number, verpasst = false): Streifentag => {
     const d = new Date(tag + "T12:00:00Z");
     const an = 7 * 60 + 41 + Math.max(0, mehr);
     const zeit = `${String(Math.floor(an / 60)).padStart(2, "0")}:${String(an % 60).padStart(2, "0")}`;
@@ -97,7 +98,7 @@
   // Je voller die Stunde, desto weniger pünktlich
   const WERTE = TAG.map((last) => ({ anteil: Math.round(98 - last * 19) }));
 
-  const TEILE = [
+  const TEILE: { name: string; anteil: number; stufe?: Stufe }[] = [
     { name: "pünktlich", anteil: 90.1, stufe: "gut" },
     { name: "6 bis 15 Minuten", anteil: 6, stufe: "zaeh" },
     { name: "mehr als 15", anteil: 2.5, stufe: "schlecht" },
@@ -192,7 +193,7 @@
 
 <h3>Werte</h3>
 <div class="zeile" id="balkenliste"><span class="was">Balkenliste, Minuten je Linie</span><div class="probe breit"><Balkenliste zeilen={LINIEN} format={minuten} menge="Linien" anzahl={6} /></div></div>
-<div class="zeile"><span class="was">Pünktlichkeit mit Stufe, Verweise</span><div class="probe breit"><Balkenliste zeilen={LINIEN.slice(0, 4).map((l, i) => ({ name: l.name, wert: 96 - i * 6, text: `${96 - i * 6} %`, stufe: ["gut", "gut", "zaeh", "schlecht"][i], href: "#balkenliste" }))} bis={100} /></div></div>
+<div class="zeile"><span class="was">Pünktlichkeit mit Stufe, Verweise</span><div class="probe breit"><Balkenliste zeilen={LINIEN.slice(0, 4).map((l, i) => ({ name: l.name, wert: 96 - i * 6, text: `${96 - i * 6} %`, stufe: (["gut", "gut", "zaeh", "schlecht"] as const)[i], href: "#balkenliste" }))} bis={100} /></div></div>
 <div class="zeile" id="verlauf"><span class="was">Verlauf, zu spät je Tag, 60 Tage, Sonntage blass</span><div class="probe breit"><Verlauf werte={SECHZIG} /></div></div>
 <div class="zeile"><span class="was">Verlauf, Minuten je Stunde</span><div class="probe breit"><Verlauf werte={VIERUNDZWANZIG} art="wert" format={minuten} /></div></div>
 <div class="zeile" id="kreuztabelle"><span class="was">Kreuztabelle, Stunde × Wochentag</span><div class="probe breit"><Kreuztabelle zeilen={STUNDEN} spalten={WOCHENTAGE} werte={KREUZ} ecke="%" /></div></div>

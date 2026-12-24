@@ -1,4 +1,4 @@
-"""Baut das Zeichen aus der Schrift: marke/zeichen/*.svg und src/lib/daten/zeichen.js.
+"""Baut das Zeichen aus der Schrift: marke/zeichen/*.svg und src/lib/daten/zeichen.ts.
 
 Der erste Buchstabe des Namens ist das Zeichen: ein Ring mit den Maßen des o aus Poppins SemiBold
 (der Fahrplan) über einer gleich großen Scheibe, die nach links unten versetzt ist (was wirklich war).
@@ -119,7 +119,7 @@ schreibe("marke/zeichen/zeichen.svg", zeichen(TINTE, GELB))
 schreibe("marke/zeichen/zeichen-dunkel.svg", zeichen(HELL, GELB))
 schreibe("marke/zeichen/zeichen-auf-gelb.svg", zeichen(TINTE, WEISS))
 schreibe("marke/zeichen/favicon.svg", zeichen(TINTE, GELB, "<style>@media (prefers-color-scheme: dark) { .ring { stroke: #f3f3f3 } }</style>"))
-schreibe("src/lib/daten/zeichen.js",
+schreibe("src/lib/daten/zeichen.ts",
          "// Erzeugt von werkzeug/zeichen.py aus Poppins SemiBold. Nicht von Hand ändern.\n"
          f"export const ZEICHEN = {{\n  breite: {B:.1f},\n  hoehe: {H:.1f},\n  grundlinie: {fy(0)},\n"
          f"  ring: {{ cx: {ring['cx']}, cy: {ring['cy']}, r: {ring['r']}, strich: {ring['strich']} }},\n"

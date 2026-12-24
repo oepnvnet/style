@@ -1,8 +1,18 @@
-<script>
+<script lang="ts">
   import Ebene from "./Ebene.svelte";
   import Rahmen from "./Rahmen.svelte";
   import Symbol from "./Symbol.svelte";
-  import { VORSCHLAEGE, begrenze, beschreibe } from "./zeitfenster.js";
+  import { VORSCHLAEGE, begrenze, beschreibe } from "./zeitfenster.ts";
+
+  interface Props {
+    name?: string;
+    von?: number;
+    bis?: number;
+    vorschlaege?: { name: string; von: number; bis: number }[];
+    disabled?: boolean;
+    onaendern?: (fenster: { von: number; bis: number }) => void;
+    id?: string;
+  }
 
   /**
    * Ein Zeitfenster am Tag, etwa „Abfahrt zwischen 6 und 9 Uhr“. In der Zeile ein 44 hohes Feld mit „6 bis 9 Uhr“;
@@ -11,20 +21,22 @@
    * onaendern({ von, bis }) läuft nach jeder Änderung (beim Ziehen erst beim Loslassen).
    * Tasten an einem Griff: Pfeile eine Stunde, Bild auf/ab drei, Pos1/Ende so weit es geht.
    */
-  let { name = "", von = $bindable(6), bis = $bindable(9), vorschlaege = VORSCHLAEGE, disabled = false, onaendern, id: eigeneId = "" } = $props();
+  let { name = "", von = $bindable(6), bis = $bindable(9), vorschlaege = VORSCHLAEGE, disabled = false, onaendern, id: eigeneId = "" }: Props = $props();
 
   const vergeben = $props.id();
   const id = $derived(eigeneId || vergeben);
-  let knopf = $state();
-  let ebene = $state();
-  let achse = $state();
+  let knopf = $state<HTMLButtonElement>();
+  let ebene = $state<Ebene>();
+  let achse = $state<HTMLElement>();
   let offen = $state(false);
-  let zieht = $state(""); // "von" oder "bis", solange gezogen wird
+  let zieht = $state<Griff | "">(""); // "von" oder "bis", solange gezogen wird
+
+  type Griff = "von" | "bis";
 
   const STUNDEN = Array.from({ length: 25 }, (_, i) => i);
-  const anteil = (h) => `${(h / 24) * 100}%`;
+  const anteil = (h: number) => `${(h / 24) * 100}%`;
 
-  function setze(v, b, bewegt, melden = true) {
+  function setze(v: number, b: number, bewegt: Griff, melden = true) {
     const neu = begrenze(v, b, bewegt);
     const anders = neu.von !== von || neu.bis !== bis;
     von = neu.von;
@@ -39,33 +51,33 @@
     requestAnimationFrame(() => document.getElementById(`${id}-von`)?.focus());
   }
 
-  function taste(e, welcher) {
+  function taste(e: KeyboardEvent, welcher: Griff) {
     const jetzt = welcher === "von" ? von : bis;
-    const ziel = { ArrowLeft: jetzt - 1, ArrowDown: jetzt - 1, ArrowRight: jetzt + 1, ArrowUp: jetzt + 1,
-      PageDown: jetzt - 3, PageUp: jetzt + 3, Home: welcher === "von" ? 0 : von + 1, End: welcher === "von" ? bis - 1 : 24 }[e.key];
+    const ziel = ({ ArrowLeft: jetzt - 1, ArrowDown: jetzt - 1, ArrowRight: jetzt + 1, ArrowUp: jetzt + 1,
+      PageDown: jetzt - 3, PageUp: jetzt + 3, Home: welcher === "von" ? 0 : von + 1, End: welcher === "von" ? bis - 1 : 24 } as Record<string, number | undefined>)[e.key];
     if (ziel === undefined) return;
     e.preventDefault();
     if (welcher === "von") setze(ziel, bis, "von"); else setze(von, ziel, "bis");
   }
 
   // Ziehen: ein Druck auf die Achse nimmt den nächsten Griff, er folgt dem Zeiger in ganzen Stunden
-  let vorher = null;
-  function stundeBei(x) {
-    const r = achse.getBoundingClientRect();
+  let vorher: { von: number; bis: number } | null = null;
+  function stundeBei(x: number) {
+    const r = achse!.getBoundingClientRect();
     return Math.round(((x - r.left) / Math.max(1, r.width)) * 24);
   }
-  function druck(e) {
+  function druck(e: PointerEvent) {
     if (e.button !== 0) return;
     const h = stundeBei(e.clientX);
     const welcher = h <= von ? "von" : h >= bis ? "bis" : h - von <= bis - h ? "von" : "bis";
     vorher = { von, bis };
     zieht = welcher;
-    achse.setPointerCapture?.(e.pointerId);
+    achse!.setPointerCapture?.(e.pointerId);
     document.getElementById(`${id}-${welcher}`)?.focus();
     e.preventDefault();
     ziehe(e);
   }
-  function ziehe(e) {
+  function ziehe(e: PointerEvent) {
     if (!zieht) return;
     const h = stundeBei(e.clientX);
     if (zieht === "von") setze(h, bis, "von", false); else setze(von, h, "bis", false);
@@ -77,7 +89,7 @@
     vorher = null;
   }
 
-  const passt = (v) => v.von === von && v.bis === bis;
+  const passt = (v: { von: number; bis: number }) => v.von === von && v.bis === bis;
 </script>
 
 <Rahmen {name} nameId="{id}-name" gesperrt={disabled} offen={offen}>
@@ -96,7 +108,7 @@
     <div class="bahn" class:zieht={!!zieht} onpointerdown={druck} onpointermove={ziehe} onpointerup={los} onpointercancel={los}>
       <div class="achse" bind:this={achse}>
         <span class="spanne" style:left={anteil(von)} style:width={anteil(bis - von)}></span>
-        {#each ["von", "bis"] as welcher}
+        {#each ["von", "bis"] as const as welcher}
           {@const h = welcher === "von" ? von : bis}
           <span class="griff" id="{id}-{welcher}" class:aktiv={zieht === welcher} style:left={anteil(h)} role="slider" tabindex="0"
             aria-label={welcher === "von" ? "Ab" : "Bis"} aria-valuemin={welcher === "von" ? 0 : 1} aria-valuemax={welcher === "von" ? 23 : 24}

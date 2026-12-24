@@ -1,4 +1,17 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Stufe } from "./typen.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    meist?: number | null;
+    spaet?: number | null;
+    nie?: boolean;
+    max?: number;
+    stufe?: Stufe;
+    titel?: string;
+    achse?: boolean;
+  }
+
   /**
    * Wie spät eine Fahrt gegen den Plan ankommt, als eine kleine Marke auf einer Strecke vom Plan bis +max Minuten:
    * der Ring ist die Ankunft laut Plan, der Punkt die übliche, ein dünner Strich reicht bis zur spätesten. Mehrere
@@ -8,10 +21,10 @@
    * stufe: "gut", "zaeh" oder "schlecht" färbt Punkt und Strich. titel: was Vorleser hören.
    * achse: statt einer Marke die Beschriftung der Strecke („Plan“, „+25 min“, „+50 min“), für über den Marken.
    */
-  let { meist = null, spaet = null, nie = false, max = 50, stufe = "gut", titel = "", achse = false, ...rest } = $props();
+  let { meist = null, spaet = null, nie = false, max = 50, stufe = "gut", titel = "", achse = false, ...rest }: Props = $props();
 
   // Lage auf der Strecke in Prozent, 0 bis 100
-  const lage = (m) => (Math.min(max, Math.max(0, m)) / max) * 100;
+  const lage = (m: number) => (Math.min(max, Math.max(0, m)) / max) * 100;
   const punkt = $derived(meist == null ? null : lage(meist));
   const ende = $derived(nie ? 100 : spaet == null ? punkt : Math.max(punkt ?? 0, lage(spaet)));
   const halb = $derived(Math.round(max / 2));

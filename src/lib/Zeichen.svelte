@@ -1,12 +1,19 @@
-<script>
-  import { ZEICHEN } from "./daten/zeichen.js";
+<script lang="ts">
+  import type { SVGAttributes } from "svelte/elements";
+  import { ZEICHEN } from "./daten/zeichen.ts";
+
+  interface Props extends SVGAttributes<SVGSVGElement> {
+    groesse?: number;
+    allein?: boolean;
+    aufGelb?: boolean;
+  }
 
   /**
    * Das Zeichen von oepnv.net. Der Ring ist der Fahrplan, die Scheibe dahinter das, was wirklich war.
    * groesse: Schriftgröße der Wortmarke in Pixeln; bei `allein` die Kantenlänge des Zeichens.
    * allein: nur Ring und Scheibe, ohne Namen. aufGelb: weiße Scheibe für gelben Grund.
    */
-  let { groesse = 25, allein = false, aufGelb = false, ...rest } = $props();
+  let { groesse = 25, allein = false, aufGelb = false, ...rest }: Props = $props();
 
   const z = ZEICHEN;
   const breite = $derived(allein ? groesse : (z.breite / 1000) * groesse);

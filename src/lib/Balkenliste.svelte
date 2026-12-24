@@ -1,6 +1,20 @@
-<script>
+<script lang="ts" generics="Z extends Balkenzeile">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Balkenzeile } from "./typen.ts";
   import Knopf from "./Knopf.svelte";
-  import { prozent } from "./stufe.js";
+  import { prozent } from "./stufe.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    zeilen?: Z[];
+    ordnung?: "absteigend" | "aufsteigend" | "gegeben";
+    anzahl?: number;
+    menge?: string;
+    bis?: number | null;
+    format?: (wert: number) => string;
+    onwahl?: (zeile: Z) => void;
+    breit?: boolean;
+    umbruch?: boolean;
+  }
 
   /**
    * Werte als Rangfolge: je Zeile Name, Balken ab 0 (bei Anteilen mit 100-%-Marke) und Wert direkt am Ende des Balkens.
@@ -14,20 +28,20 @@
    * breit: lange Namen (Strecken „A → B“, Bahnhöfe mit Zusatz) bekommen bis zu 22 em statt 16 em.
    * umbruch: lange Namen brechen immer an Wortgrenzen um; die Eigenschaft bleibt für Aufrufer erhalten.
    */
-  let { zeilen = [], ordnung = "absteigend", anzahl = 8, menge = "Einträge", bis = null, format = zahl, onwahl, breit = false, umbruch = false, ...rest } = $props();
+  let { zeilen = [], ordnung = "absteigend", anzahl = 8, menge = "Einträge", bis = null, format = zahl, onwahl, breit = false, umbruch = false, ...rest }: Props = $props();
 
-  function zahl(w) {
+  function zahl(w: number) {
     return Number(w).toLocaleString("de-DE", { maximumFractionDigits: 1 });
   }
 
   let alle = $state(false);
-  const gueltig = $derived(zeilen.filter((z) => z && Number.isFinite(z.wert)));
+  const gueltig = $derived(zeilen.filter((z): z is Z & { wert: number } => z && Number.isFinite(z.wert)));
   const sortiert = $derived(
     ordnung === "gegeben" ? gueltig
       : [...gueltig].sort((a, b) => (ordnung === "aufsteigend" ? a.wert - b.wert : b.wert - a.wert) || String(a.name).localeCompare(String(b.name), "de")),
   );
   const ende = $derived(bis ?? Math.max(0, ...sortiert.map((z) => z.wert)));
-  const breite = (w) => (ende > 0 ? Math.max(0, Math.min(100, (w / ende) * 100)) : 0);
+  const breite = (w: number) => (ende > 0 ? Math.max(0, Math.min(100, (w / ende) * 100)) : 0);
   // Eine einzelne verborgene Zeile zeigt sich selbst; der Knopf lohnt erst ab zweien
   const gekuerzt = $derived(sortiert.length > anzahl + 1);
   const sichtbar = $derived(alle || !gekuerzt ? sortiert : sortiert.slice(0, anzahl));

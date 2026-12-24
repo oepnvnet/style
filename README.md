@@ -1,10 +1,11 @@
 # oepnv.net style
 
-Marke, Farben, Schrift und Bausteine von [oepnv.net](https://oepnv.net). Die Bausteine sind Svelte 5.
+Marke, Farben, Schrift und Bausteine von [oepnv.net](https://oepnv.net). Die Bausteine sind Svelte 5 in TypeScript.
 
 ```bash
 npm install
 npm run dev     # Seite mit allen Bausteinen
+npm run check   # Typen prüfen (svelte-check)
 npm test        # Tests der Bausteine
 npm run build   # dieselbe Seite als statische Dateien in dist/
 ```
@@ -16,7 +17,7 @@ npm install github:oepnvnet/style
 ```
 
 ```svelte
-<script>
+<script lang="ts">
   import "@oepnvnet/style/grund.css";
   import { Knopf, Rangliste, Zeichen, ZehnPunkte } from "@oepnvnet/style";
 </script>
@@ -45,7 +46,7 @@ npm install github:oepnvnet/style
 - Alles Bedienbare ist 44 Pixel hoch und ganz rund. Abstände gehen in Schritten von 8.
 - Gelb steht für die Marke und für die eine Hauptaktion einer Ansicht. Gelbe Formen sind rund.
 - Ausgewählt ist immer schwarz.
-- Symbole kommen aus Lucide, nur über `Symbol`, 20 oder 16 Pixel groß. Ein fehlendes Symbol wird in `symbole.js` aus Lucide ergänzt, nie selbst gezeichnet. Zeichen fremder Marken (Bluesky, Instagram) kommen unverändert aus Simple Icons.
+- Symbole kommen aus Lucide, nur über `Symbol`, 20 oder 16 Pixel groß. Ein fehlendes Symbol wird in `symbole.ts` aus Lucide ergänzt, nie selbst gezeichnet. Zeichen fremder Marken (Bluesky, Instagram) kommen unverändert aus Simple Icons.
 - Farbe trägt nie allein Bedeutung: zu jeder Stufe gehört ein Wort oder eine Zahl.
 - Daten werden gezeichnet, wo ein Bild mehr sagt als eine Liste.
 

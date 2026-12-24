@@ -1,12 +1,21 @@
-<script>
+<script lang="ts">
+  import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
+  import type { SymbolName } from "./symbole.ts";
   import Symbol from "./Symbol.svelte";
+
+  interface Props extends Omit<HTMLButtonAttributes & HTMLAnchorAttributes, "type"> {
+    art?: "haupt" | "zweit" | "text";
+    symbol?: SymbolName | "";
+    laedt?: boolean;
+    type?: HTMLButtonAttributes["type"];
+  }
 
   /**
    * art: "haupt" (gelb, höchstens einer je Ansicht), "zweit" (Rahmen) oder "text" (unterstrichen).
-   * symbol: Name aus symbole.js, steht vor dem Text.
+   * symbol: Name aus symbole.ts, steht vor dem Text.
    * laedt: zeigt den Drehring und nimmt keine Klicks an. `href` macht aus dem Knopf einen Verweis.
    */
-  let { art = "haupt", symbol = "", laedt = false, disabled = false, href = "", type = "button", children, ...rest } = $props();
+  let { art = "haupt", symbol = "", laedt = false, disabled = false, href = "", type = "button", children, ...rest }: Props = $props();
 </script>
 
 {#if href && !disabled}

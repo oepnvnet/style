@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Fahrtstufe } from "./typen.ts";
   import Fahrzeug from "./Fahrzeug.svelte";
 
   /**
@@ -6,9 +8,9 @@
    * Die Texte folgen stufeVerspaetung: pünktlich, 1 bis 9 Minuten später, ab 10 Minuten, ohne gemeldete Zeiten (das
    * Fahrzeug steht dann da, wo es laut Fahrplan wäre).
    */
-  let { ...rest } = $props();
+  let { ...rest }: HTMLAttributes<HTMLUListElement> = $props();
 
-  const EINTRAEGE = [
+  const EINTRAEGE: { stufe: Fahrtstufe; text: string }[] = [
     { stufe: "gut", text: "pünktlich" },
     { stufe: "zaeh", text: "bis 9 Minuten später" },
     { stufe: "schlecht", text: "10 Minuten und mehr" },

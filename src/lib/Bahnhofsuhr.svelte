@@ -1,27 +1,28 @@
-<script>
-  import { zeiger } from "./uhr.js";
+<script lang="ts">
+  import type { SVGAttributes } from "svelte/elements";
+  import { zeiger } from "./uhr.ts";
 
   /**
    * Die Bahnhofsuhr am Ende der Linie im Fuß, in deutscher Zeit. Sie geht wie eine Uhr am Bahnsteig: der Sekundenzeiger
    * tickt in 58 Sekunden einmal herum und steht zwischen den Schritten, wartet oben, und zur vollen Minute springt der
-   * Minutenzeiger weiter (uhr.js). Jedes Bild rechnet aus der Uhrzeit, so geht sie nach einem Tab im Hintergrund oder
+   * Minutenzeiger weiter (uhr.ts). Jedes Bild rechnet aus der Uhrzeit, so geht sie nach einem Tab im Hintergrund oder
    * dem Ruhezustand sofort wieder richtig. Sie läuft nur, solange sie zu sehen ist. Bei reduzierter Bewegung springen
    * die Zeiger nur noch auf ihre Stellung.
    */
-  let { ...rest } = $props();
+  let { ...rest }: SVGAttributes<SVGSVGElement> = $props();
 
   const STRICHE = Array.from({ length: 12 }, (_, i) => i * 30);
   const ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let z = $state(zeiger(new Date(), ruhig));
-  let uhr;
+  let uhr: SVGSVGElement;
 
   $effect(() => {
-    let bild = 0, takt = 0;
+    let bild = 0, takt: ReturnType<typeof setInterval> | undefined;
     const stelle = () => { z = zeiger(new Date(), ruhig); };
     const lauf = () => { stelle(); bild = requestAnimationFrame(lauf); };
-    const halt = () => { cancelAnimationFrame?.(bild); clearInterval(takt); bild = takt = 0; };
-    const laufe = (an) => {
+    const halt = () => { cancelAnimationFrame?.(bild); clearInterval(takt); bild = 0; takt = undefined; };
+    const laufe = (an: boolean) => {
       halt();
       if (!an) return;
       stelle();

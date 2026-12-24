@@ -1,7 +1,19 @@
-<script>
-  import { prozent, stufe } from "./stufe.js";
-  import { achse, marken, zeitName } from "./verlauf.js";
-  import { spaet } from "./spaet.js";
+<script lang="ts" generics="E extends Verlaufswert">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Verlaufswert } from "./typen.ts";
+  import { prozent, stufe } from "./stufe.ts";
+  import { achse, marken, zeitName } from "./verlauf.ts";
+  import { spaet } from "./spaet.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    werte?: E[];
+    art?: "anteil" | "wert";
+    format?: (wert: number) => string;
+    beschriftet?: string;
+    gewaehlt?: string | null;
+    legende?: boolean;
+    onwahl?: (eintrag: E) => void;
+  }
 
   /**
    * Ein Wert je Tag oder je Stunde als Säulen, für 2 bis 366 Tage oder bis 72 Stunden.
@@ -16,12 +28,12 @@
    * legende: false blendet die Farben-Zeile bei Anteilen aus (Vorgabe: true).
    * Unter der Achse stehen so viele Tage oder Stunden, wie Platz haben.
    */
-  let { werte = [], art = "anteil", format, beschriftet = "keine", gewaehlt = null, legende = true, onwahl, ...rest } = $props();
+  let { werte = [], art = "anteil", format, beschriftet = "keine", gewaehlt = null, legende = true, onwahl, ...rest }: Props = $props();
 
-  const fmt = $derived(format ?? (art === "anteil" ? (w) => prozent(w) : (w) => Number(w).toLocaleString("de-DE", { maximumFractionDigits: 1 })));
-  const da = (e) => e != null && Number.isFinite(e.wert);
+  const fmt = $derived(format ?? (art === "anteil" ? (w: number) => prozent(w) : (w: number) => Number(w).toLocaleString("de-DE", { maximumFractionDigits: 1 })));
+  const da = (e: E | null | undefined): e is E & { wert: number } => e != null && Number.isFinite(e.wert);
   // Bei Anteilen steht die Säule für den Rest zu 100 %: was zu spät kam oder ausfiel
-  const hoch = (w) => (art === "anteil" ? spaet(w) : w);
+  const hoch = (w: number) => (art === "anteil" ? spaet(w) : w);
   const a = $derived(achse(werte.filter(da).map((e) => hoch(e.wert)), art));
   const saeulen = $derived(
     werte.map((e, i) => {
@@ -39,7 +51,7 @@
   const n = $derived(Math.max(1, werte.length));
   const fuge = $derived(n > 120 ? 0 : n > 60 ? 1 : n > 31 ? 2 : 4);
 
-  let flaeche = $state();
+  let flaeche = $state<HTMLElement>();
   let breite = $state(640);
   $effect(() => {
     if (!flaeche || typeof ResizeObserver === "undefined") return;
@@ -48,7 +60,7 @@
     return () => r.disconnect();
   });
   const unter = $derived(marken(werte.map((e) => e?.zeit), breite));
-  const mitte = (i) => `${((i + 0.5) / n) * 100}%`;
+  const mitte = (i: number) => `${((i + 0.5) / n) * 100}%`;
   const wahl = $derived(!!onwahl);
   const zeigeLegende = $derived(legende && art === "anteil" && !leer);
 </script>
@@ -73,7 +85,7 @@
           {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" class:blass style:height="{s.hoehe}%"></i>{/if}
         </a>
       {:else if wahl}
-        <button class="spalte" type="button" title={s.wort} aria-label={s.wort} aria-pressed={s.e?.zeit === gewaehlt} onclick={!s.leer ? () => onwahl(s.e) : undefined}>
+        <button class="spalte" type="button" title={s.wort} aria-label={s.wort} aria-pressed={s.e?.zeit === gewaehlt} onclick={!s.leer ? () => onwahl!(s.e) : undefined}>
           {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" class:blass style:height="{s.hoehe}%"></i>{/if}
         </button>
       {:else}

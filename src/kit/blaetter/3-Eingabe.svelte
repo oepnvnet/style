@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import Feld from "../../lib/Feld.svelte";
   import Liste from "../../lib/Liste.svelte";
   import Suche from "../../lib/Suche.svelte";
@@ -14,7 +14,7 @@
   let tagVon = $state("2026-12-01");
   let tagBis = $state("2026-12-16");
   // Die Aufzeichnung beginnt am 6. Oktober 2026; zum Zeigen fehlt ein Tag ohne Daten
-  const mitDaten = (t) => t !== "2026-11-29";
+  const mitDaten = (t: string) => t !== "2026-11-29";
 
   const zeiten = [
     { wert: "frueh", name: "Werktags, 6 bis 9 Uhr" },
@@ -22,8 +22,9 @@
     { wert: "wochenende", name: "Am Wochenende" },
   ];
 
+  interface Eintrag { wert: string; name: string; zusatz: string; ueber?: string }
   // Beispieldaten; `ueber` nennt Halte, über die eine Linie fährt, damit „kobl“ auch die RB 26 findet
-  const alle = [
+  const alle: { name: string; eintraege: Eintrag[] }[] = [
     { name: "Bahnhöfe", eintraege: [
       { wert: "koblenz-hbf", name: "Koblenz Hbf", zusatz: "Rheinland-Pfalz" },
       { wert: "koblenz-stadtmitte", name: "Koblenz Stadtmitte", zusatz: "Rheinland-Pfalz" },
@@ -37,8 +38,8 @@
 
   let text = $state("kobl");
   let offen = $state(true);
-  let gewaehlt = $state(null);
-  const passt = (e, t) => [e.name, e.zusatz, e.ueber].join(" ").toLowerCase().includes(t.trim().toLowerCase());
+  let gewaehlt = $state<Eintrag | null>(null);
+  const passt = (e: Eintrag, t: string) => [e.name, e.zusatz, e.ueber].join(" ").toLowerCase().includes(t.trim().toLowerCase());
   const gruppen = $derived(alle.map((g) => ({ ...g, eintraege: g.eintraege.filter((e) => passt(e, text)) })).filter((g) => g.eintraege.length));
 </script>
 

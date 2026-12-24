@@ -1,5 +1,15 @@
-<script>
-  import { untrack } from "svelte";
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Seite } from "./typen.ts";
+  import { untrack, type Snippet } from "svelte";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    halte?: Seite[];
+    aktuell?: string;
+    name?: string;
+    bereich?: HTMLElement;
+    ende?: Snippet;
+  }
 
   /**
    * Die Seiten als Halte einer Linie, für den Fuß jeder Seite. Jeder Halt ist ein Ring wie im Zeichen; die gelbe
@@ -13,18 +23,18 @@
    * ende: Snippet am Ende der Linie, etwa die Bahnhofsuhr; die Linie läuft durch die Mitte der Ringe bis daran.
    * --linie-grund: Grund der Fläche, auf der die Linie steht (füllt die Ringe; Vorgabe --grund).
    */
-  let { halte = [], aktuell, name = "Seiten", bereich, ende, ...rest } = $props();
+  let { halte = [], aktuell, name = "Seiten", bereich, ende, ...rest }: Props = $props();
 
   const RING = 20; // Durchmesser von Ring und Scheibe, Strich 5 wie im Zeichen
   const K = 120, D = 2 * Math.sqrt(120) * 0.72; // Feder: leicht unterdämpft, setzt nach gut einer halben Sekunde
 
-  let wurzel = $state();
-  let leiste = $state();
-  let scheibe = $state();
-  let endeEl = $state();
+  let wurzel = $state<HTMLElement>();
+  let leiste = $state<HTMLElement>();
+  let scheibe = $state<HTMLElement>();
+  let endeEl = $state<HTMLElement>();
   let oben = $state(0); // Platz über den Ringen, damit die Linie durch die Mitte von `ende` läuft
   let nah = $state(-1);
-  let mitten = []; // Mitte jedes Rings in Pixeln ab dem linken Rand der Leiste
+  let mitten: number[] = []; // Mitte jedes Rings in Pixeln ab dem linken Rand der Leiste
 
   const hier = $derived(Math.max(0, halte.findIndex((h) => h.wert === aktuell)));
 
@@ -41,7 +51,7 @@
     if (n !== nah) nah = n;
   }
 
-  function schritt(t) {
+  function schritt(t: number) {
     const dt = letzte ? Math.min(0.033, (t - letzte) / 1000) : 1 / 60;
     letzte = t;
     v += (K * (ziel - x) - D * v) * dt;
@@ -51,7 +61,7 @@
     bild = requestAnimationFrame(schritt);
   }
 
-  function fahre(z, sofort = false) {
+  function fahre(z: number, sofort = false) {
     ziel = z;
     if (scheibe) scheibe.dataset.ziel = String(Math.round(z));
     if (sofort || ruhig() || typeof requestAnimationFrame !== "function") {
@@ -61,12 +71,12 @@
     } else if (!bild) bild = requestAnimationFrame(schritt);
   }
 
-  const zuHalt = (i, sofort) => fahre(mitten[i] ?? RING / 2, sofort);
-  const naechster = (p) => mitten.reduce((b, m, i) => (Math.abs(m - p) < Math.abs(mitten[b] - p) ? i : b), 0);
+  const zuHalt = (i: number, sofort?: boolean) => fahre(mitten[i] ?? RING / 2, sofort);
+  const naechster = (p: number) => mitten.reduce((b, m, i) => (Math.abs(m - p) < Math.abs(mitten[b] - p) ? i : b), 0);
 
   function missHalte() {
-    const l = leiste.getBoundingClientRect().left;
-    mitten = [...leiste.querySelectorAll(".halt")].map((a) => a.getBoundingClientRect().left - l + RING / 2);
+    const l = leiste!.getBoundingClientRect().left;
+    mitten = [...leiste!.querySelectorAll(".halt")].map((a) => a.getBoundingClientRect().left - l + RING / 2);
   }
 
   function miss() {
@@ -82,25 +92,25 @@
     // Nur Halte, Seite und Ende lösen neu aus; miss liest unterwegs auch nah, das darf die Scheibe nicht heimschicken
     untrack(miss);
     const beobachter = typeof ResizeObserver === "function" ? new ResizeObserver(() => miss()) : null;
-    beobachter?.observe(leiste);
+    beobachter?.observe(leiste!);
     if (endeEl) beobachter?.observe(endeEl);
     return () => beobachter?.disconnect();
   });
 
   // Der Zeiger über dem Bereich: die Scheibe fährt zum nächsten Halt
   $effect(() => {
-    const flaeche = bereich ?? wurzel.closest("footer") ?? wurzel;
+    const flaeche = bereich ?? wurzel!.closest("footer") ?? wurzel!;
     // Beim Hereinkommen frisch messen: Schrift oder Breite können sich seit dem letzten Mal geändert haben
-    const herein = (e) => { if (e.pointerType !== "touch") missHalte(); };
-    const bewegt = (e) => {
+    const herein = (e: PointerEvent) => { if (e.pointerType !== "touch") missHalte(); };
+    const bewegt = (e: PointerEvent) => {
       if (e.pointerType === "touch" || ruhig()) return;
-      const p = e.clientX - leiste.getBoundingClientRect().left;
-      if (document.activeElement && leiste.contains(document.activeElement)) return; // der Fokus führt
+      const p = e.clientX - leiste!.getBoundingClientRect().left;
+      if (document.activeElement && leiste!.contains(document.activeElement)) return; // der Fokus führt
       zuHalt(naechster(p));
     };
-    const weg = (e) => {
+    const weg = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      if (!leiste.contains(document.activeElement)) zuHalt(hier);
+      if (!leiste!.contains(document.activeElement)) zuHalt(hier);
     };
     flaeche.addEventListener("pointerenter", herein);
     flaeche.addEventListener("pointermove", bewegt);
@@ -114,12 +124,12 @@
     };
   });
 
-  function fokusRaus(e) {
-    if (!leiste.contains(e.relatedTarget)) zuHalt(hier);
+  function fokusRaus(e: FocusEvent) {
+    if (!leiste!.contains(e.relatedTarget as Node | null)) zuHalt(hier);
   }
 
   // Bei reduzierter Bewegung springt die Scheibe zu dem Halt, auf den man zeigt
-  function zeigeAuf(i, e) {
+  function zeigeAuf(i: number, e: PointerEvent) {
     if (e.pointerType !== "touch" && ruhig()) zuHalt(i, true);
   }
 </script>

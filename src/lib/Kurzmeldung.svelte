@@ -1,12 +1,17 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
   import Symbol from "./Symbol.svelte";
+
+  interface Props extends HTMLAttributes<HTMLSpanElement> {
+    sichtbar?: boolean;
+  }
 
   /**
    * Kurze Bestätigung wie „Link kopiert“. Nur die Form; wo sie steht, bestimmt die Seite.
    * sichtbar: zeigt oder versteckt die Meldung. Die Kurzmeldung bleibt eingebunden und nur `sichtbar` wechselt,
    * dann lesen Vorleser sie vor.
    */
-  let { sichtbar = true, children, ...rest } = $props();
+  let { sichtbar = true, children, ...rest }: Props = $props();
 </script>
 
 <span class="raum" role="status" {...rest}>

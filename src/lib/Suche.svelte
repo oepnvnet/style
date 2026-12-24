@@ -1,7 +1,21 @@
-<script>
+<script lang="ts" generics="E extends Sucheintrag">
+  import type { HTMLInputAttributes } from "svelte/elements";
+  import type { Sucheintrag, Suchgruppe } from "./typen.ts";
   import Symbol from "./Symbol.svelte";
   import Knopf from "./Knopf.svelte";
   import Fehlerzeile from "./Fehlerzeile.svelte";
+
+  interface Props extends Omit<HTMLInputAttributes, "name"> {
+    wert?: string;
+    platzhalter?: string;
+    name?: string;
+    gruppen?: Suchgruppe<E>[];
+    hinweis?: string;
+    fehler?: string;
+    onwahl?: (eintrag: E) => void;
+    onsuche?: (text: string) => void;
+    offen?: boolean;
+  }
 
   /**
    * Suchfeld mit Vorschlägen. wert: der Text, mit bind:wert gebunden. name: Name für Vorleser.
@@ -11,17 +25,17 @@
    * hinweis: Satz als Zeile in der Liste, wenn nichts passt oder die Suche fehlschlug (etwa „Nichts gefunden“).
    * fehler: Satz direkt unter dem Feld, färbt den Rand rot, ohne die Zeile zu verschieben.
    */
-  let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], hinweis = "", fehler = "", onwahl, onsuche, offen = $bindable(false), ...rest } = $props();
+  let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], hinweis = "", fehler = "", onwahl, onsuche, offen = $bindable(false), ...rest }: Props = $props();
 
   // Ein Treffer steht in einer Zeile. Ist der Name zu lang, kürzt die Mitte: Das letzte Stück („Südstadtcenter“,
   // „Hbf“) unterscheidet Halte desselben Orts und bleibt immer ganz.
-  const teile = (n) => {
+  const teile = (n: string) => {
     const i = Math.max(n.lastIndexOf("/"), n.lastIndexOf(" "));
     return i > 0 && i < n.length - 1 ? [n.slice(0, i + 1), n.slice(i + 1)] : [n, ""];
   };
 
   const id = $props.id();
-  let feld;
+  let feld: HTMLInputElement;
   let aktiv = $state(0);
 
   const eintraege = $derived(gruppen.flatMap((g) => g.eintraege));
@@ -37,7 +51,7 @@
     onsuche?.(wert);
   }
 
-  function waehle(eintrag) {
+  function waehle(eintrag: E) {
     wert = eintrag.name;
     offen = false;
     onwahl?.(eintrag);
@@ -51,7 +65,7 @@
     feld.focus();
   }
 
-  function taste(e) {
+  function taste(e: KeyboardEvent) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!eintraege.length) return;
       e.preventDefault();
@@ -71,8 +85,8 @@
   }
 
   // Ein Klick in die Form, aber neben das Feld, setzt den Fokus ins Feld
-  function zumFeld(e) {
-    if (e.target === feld || e.target.closest("button")) return;
+  function zumFeld(e: PointerEvent) {
+    if (e.target === feld || (e.target as Element).closest("button")) return;
     e.preventDefault();
     feld.focus();
   }

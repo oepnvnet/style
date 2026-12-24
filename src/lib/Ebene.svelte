@@ -1,5 +1,20 @@
-<script>
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { HTMLAttributes, AriaRole } from "svelte/elements";
   import Rundknopf from "./Rundknopf.svelte";
+
+  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+    offen?: boolean;
+    anker?: Element | null;
+    zurueck?: HTMLElement | null;
+    voll?: boolean;
+    titel?: string;
+    rolle?: AriaRole;
+    breite?: number;
+    id?: string;
+    children?: Snippet<[{ blatt: boolean }]>;
+    onzu?: () => void;
+  }
 
   /**
    * Die eine Ebene über der Seite für Liste, Datumswahl, Zeitfenster und Menüs. Intern, nicht exportiert.
@@ -12,10 +27,10 @@
    * voll: auf dem Telefon als Blatt über die ganze Höhe (für das Menü der Seiten).
    * breite: Mindestbreite in Pixeln (sonst so breit wie der Anker). onzu: kommt nach jedem Schließen.
    */
-  let { offen = $bindable(false), anker, zurueck, voll = false, titel = "", rolle = "dialog", breite = 0, id, children, onzu, ...rest } = $props();
+  let { offen = $bindable(false), anker, zurueck, voll = false, titel = "", rolle = "dialog", breite = 0, id, children, onzu, ...rest }: Props = $props();
 
-  let huelle = $state();
-  let tafel = $state();
+  let huelle = $state<HTMLDivElement>();
+  let tafel = $state<HTMLDivElement>();
   let blatt = $state(false);
   let lage = $state({ links: 0, oben: 0, breite: 0, hoehe: 0, oberhalb: false });
 
@@ -24,7 +39,7 @@
   export function schliesse(fokusZurueck = true) {
     if (!offen) return;
     offen = false;
-    if (fokusZurueck && (blatt || huelle?.contains(document.activeElement))) (zurueck ?? anker)?.focus();
+    if (fokusZurueck && (blatt || huelle?.contains(document.activeElement))) ((zurueck ?? anker) as HTMLElement | null | undefined)?.focus();
     onzu?.();
   }
 
@@ -50,12 +65,13 @@
     let bild = 0;
     const neu = () => { cancelAnimationFrame(bild); bild = requestAnimationFrame(lege); };
     const beobachter = typeof ResizeObserver === "function" ? new ResizeObserver(neu) : null;
-    beobachter?.observe(tafel);
+    beobachter?.observe(tafel!);
     window.addEventListener("resize", neu);
     window.addEventListener("scroll", neu, true);
     // Ein Druck neben Ebene und Anker schließt; der Fokus bleibt, wo geklickt wurde
-    const draussen = (e) => {
-      if (tafel?.contains(e.target) || anker?.contains(e.target)) return;
+    const draussen = (e: PointerEvent) => {
+      const ziel = e.target as Node;
+      if (tafel?.contains(ziel) || anker?.contains(ziel)) return;
       schliesse(blatt);
     };
     document.addEventListener("pointerdown", draussen, true);
@@ -68,14 +84,14 @@
     };
   });
 
-  function taste(e) {
+  function taste(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
       schliesse(true);
     } else if (e.key === "Tab" && blatt) {
       // Im Blatt bleibt der Fokus drinnen, wie in einem Fenster
-      const ziele = [...tafel.querySelectorAll("button:not([disabled]), [href], input:not([disabled]), [tabindex='0']")];
+      const ziele = [...tafel!.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input:not([disabled]), [tabindex='0']")];
       if (!ziele.length) return;
       const erstes = ziele[0], letztes = ziele[ziele.length - 1];
       if (e.shiftKey && document.activeElement === erstes) { e.preventDefault(); letztes.focus(); }
@@ -84,10 +100,10 @@
   }
 
   // Verlässt der Fokus Ebene und Anker (Tab weiter), geht die Ebene zu
-  function fokusRaus(e) {
-    const ziel = e.relatedTarget;
+  function fokusRaus(e: FocusEvent) {
+    const ziel = e.relatedTarget as Node | null;
     if (!ziel || blatt) return;
-    if (huelle.contains(ziel) || anker?.contains(ziel)) return;
+    if (huelle!.contains(ziel) || anker?.contains(ziel)) return;
     schliesse(false);
   }
 </script>

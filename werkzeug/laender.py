@@ -1,4 +1,4 @@
-"""Baut die grobe Deutschlandkarte: src/lib/daten/laender.js.
+"""Baut die grobe Deutschlandkarte: src/lib/daten/laender.ts.
 
 Quelle sind die Landesgrenzen VG2500 des Bundesamts für Kartographie und Geodäsie
 (© GeoBasis-DE / BKG, Datenlizenz Deutschland Namensnennung 2.0), dieselbe Quelle wie in oepnv.net.
@@ -27,7 +27,7 @@ if not os.path.exists(ABLAGE):
         datei.write(antwort.read())
 
 def lage(lon, lat):
-    """Länge und Breite ins Bildfeld. Dieselbe Rechnung steht in laender.js für die Orte."""
+    """Länge und Breite ins Bildfeld. Dieselbe Rechnung steht in laender.ts für die Orte."""
     return ((lon - 4.9) * 63, (55.1 - lat) * 100)
 
 def vereinfache(p, grenze):
@@ -66,11 +66,11 @@ for f in json.load(open(ABLAGE, encoding="utf-8"))["features"]:
 
 assert len(laender) == 16, sorted(laender)
 zeilen = ",\n".join('  { name: %s, d: "%s" }' % (json.dumps(n, ensure_ascii=False), d) for n, d in sorted(laender.items()))
-ziel = os.path.join(WURZEL, "src", "lib", "daten", "laender.js")
+ziel = os.path.join(WURZEL, "src", "lib", "daten", "laender.ts")
 io.open(ziel, "w", encoding="utf-8", newline="\n").write(
     "// Erzeugt von werkzeug/laender.py aus VG2500 (© GeoBasis-DE / BKG, dl-de/by-2-0). Nicht von Hand ändern.\n"
     "export const FELD = { breite: %d, hoehe: %d };\n\n" % FELD
     + "/** Länge und Breite in Grad ins Bildfeld der Karte. */\n"
-    "export const lage = (lon, lat) => [(lon - 4.9) * 63, (55.1 - lat) * 100];\n\n"
+    "export const lage = (lon: number, lat: number): [number, number] => [(lon - 4.9) * 63, (55.1 - lat) * 100];\n\n"
     "export const LAENDER = [\n" + zeilen + ",\n];\n")
 print(len(laender), "Länder,", sum(d.count("L") + d.count("M") for d in laender.values()), "Punkte")

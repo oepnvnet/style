@@ -1,12 +1,20 @@
-<script>
+<script lang="ts" generics="W extends string | number">
+  import type { HTMLInputAttributes } from "svelte/elements";
+
+  interface Props extends HTMLInputAttributes {
+    gruppe?: W;
+    wert: W;
+    name: string;
+  }
+
   /**
    * Runder Auswahlpunkt mit Beschriftung, für „eine von mehreren“.
    * gruppe: der gewählte Wert der ganzen Gruppe, bindbar. wert: der Wert dieses Punkts.
    * name: gemeinsamer Name aller Punkte einer Gruppe. children: die Beschriftung.
    */
-  let { gruppe = $bindable(), wert, name, disabled = false, children, onchange, ...rest } = $props();
+  let { gruppe = $bindable(), wert, name, disabled = false, children, onchange, ...rest }: Props = $props();
 
-  function wechsle(e) {
+  function wechsle(e: Event & { currentTarget: EventTarget & HTMLInputElement }) {
     gruppe = wert;
     onchange?.(e);
   }

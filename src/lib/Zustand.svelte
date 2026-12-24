@@ -1,6 +1,13 @@
-<script>
+<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Stufe } from "./typen.ts";
+
+  interface Props extends HTMLAttributes<HTMLSpanElement> {
+    stufe?: Stufe;
+  }
+
   /** Ein Wort mit einem Punkt in der Farbe seiner Stufe. stufe: "gut", "zaeh" oder "schlecht". */
-  let { stufe = "gut", children, ...rest } = $props();
+  let { stufe = "gut", children, ...rest }: Props = $props();
 </script>
 
 <span class="zustand {stufe}" {...rest}>{@render children?.()}</span>

@@ -1,6 +1,17 @@
-<script>
-  import { FELD, LAENDER, lage } from "./daten/laender.js";
-  import { stufe, prozent } from "./stufe.js";
+<script lang="ts" generics="O extends Kartenort">
+  import type { HTMLAttributes } from "svelte/elements";
+  import type { Kartenort, Stufe } from "./typen.ts";
+  import { FELD, LAENDER, lage } from "./daten/laender.ts";
+  import { stufe, prozent } from "./stufe.ts";
+
+  interface Props extends HTMLAttributes<HTMLDivElement> {
+    orte?: O[];
+    gewaehlt?: string | null;
+    onwahl?: (ort: O) => void;
+    beschriftungLinks?: string[];
+    beschriften?: number;
+    legende?: { stufe: Stufe; text: string }[] | null;
+  }
 
   /**
    * Deutschland mit seinen Ländern, jeder Ort ein gleich großer Punkt in der Farbe seiner Pünktlichkeit.
@@ -16,14 +27,19 @@
    * Für andere Werte als die Pünktlichkeit: jeder Ort bringt seine stufe ("gut", "zaeh", "schlecht") und seinen text
    * („4,2 min im Mittel“) mit, und legende [{ stufe, text }] sagt unter der Karte, was die Farben heißen.
    */
-  let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, legende = null, ...rest } = $props();
+  let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, legende = null, ...rest }: Props = $props();
+
+  interface Punkt { ort: O; x: number; y: number; r: number; wert: string; stufe: Stufe; titel: string }
+  /** Links, oben, rechts, unten in Einheiten der Karte. */
+  type Kasten = [number, number, number, number];
+  interface Lage { seite: "rechts" | "links" | "oben" | "unten"; x: number; y: number; anker: "start" | "middle" | "end"; feld: Kasten; vorzug: number }
 
   // Alle Punkte gleich groß: die Größe sagt nichts, die großen Orte erkennt man an ihren Namen
   const RADIUS = 6;
 
   // Beschriftungen sind auf dem Bildschirm immer 13 Pixel groß, die Karte selbst wächst mit ihrem Platz.
   // Ohne Messung (beim ersten Zeichnen, in Tests) gilt die Größe bei 480 Pixeln Breite.
-  let svg = $state();
+  let svg = $state<SVGSVGElement>();
   let gemessen = $state(0);
   $effect(() => {
     if (!svg || typeof ResizeObserver === "undefined") return;
@@ -36,36 +52,36 @@
   // Ein Pixel auf dem Bildschirm in Einheiten der Karte
   const pixel = $derived(schrift / 13);
   // Geschätzte Breite einer Beschriftung in Poppins; genau genug, um Rand und Nachbarn zu meiden
-  const breite = (text) => text.length * schrift * 0.62;
+  const breite = (text: string) => text.length * schrift * 0.62;
 
   // Punkte außerhalb Deutschlands (z. B. Ausland oder falsche Koordinaten) lägen neben dem Umriss
-  const inDeutschland = (o) => Number.isFinite(o?.lon) && Number.isFinite(o?.lat) && o.lon >= 5.8 && o.lon <= 15.1 && o.lat >= 47.2 && o.lat <= 55.1;
+  const inDeutschland = (o: O) => Number.isFinite(o?.lon) && Number.isFinite(o?.lat) && o.lon >= 5.8 && o.lon <= 15.1 && o.lat >= 47.2 && o.lat <= 55.1;
 
   const punkte = $derived(
     orte
       .filter(inDeutschland)
-      .map((o) => {
+      .map((o): Punkt => {
         const [x, y] = lage(o.lon, o.lat);
         const eigen = o.stufe != null && o.text != null;
-        const wert = eigen ? o.text : prozent(o.anteil);
-        return { ort: o, x, y, r: RADIUS, wert, stufe: eigen ? o.stufe : stufe(o.anteil), titel: eigen ? `${o.name}: ${wert}` : `${o.name}: ${wert} pünktlich` };
+        const wert = eigen ? o.text! : prozent(o.anteil!);
+        return { ort: o, x, y, r: RADIUS, wert, stufe: eigen ? o.stufe! : stufe(o.anteil!), titel: eigen ? `${o.name}: ${wert}` : `${o.name}: ${wert} pünktlich` };
       })
       // Der gewählte liegt oben
-      .sort((a, b) => (a.ort.name === gewaehlt) - (b.ort.name === gewaehlt)),
+      .sort((a, b) => Number(a.ort.name === gewaehlt) - Number(b.ort.name === gewaehlt)),
   );
 
   // Mögliche Lagen einer Beschriftung: Grundlinie, Ausrichtung, das Feld, das die Schrift belegt, und wie ungern sie gewählt wird.
   // Neben dem Punkt darf sie etwas nach oben oder unten rutschen, bevor sie über oder unter den Punkt wechselt.
   // Von den freien Lagen gilt die mit dem kleinsten vorzug.
-  function lagen(p, w) {
+  function lagen(p: Punkt, w: number): Lage[] {
     const a = p.r + 9 * Math.max(1, k), mitte = p.y + 6.5 * k;
-    const feld = (x0, grund) => [x0, grund - 14 * k, x0 + w, grund + 4 * k];
-    const seitlich = (dy, vorzug) => [
+    const feld = (x0: number, grund: number): Kasten => [x0, grund - 14 * k, x0 + w, grund + 4 * k];
+    const seitlich = (dy: number, vorzug: number): Lage[] => [
       { seite: "rechts", x: p.x + a, y: mitte + dy, anker: "start", feld: feld(p.x + a, mitte + dy), vorzug },
       { seite: "links", x: p.x - a, y: mitte + dy, anker: "end", feld: feld(p.x - a - w, mitte + dy), vorzug: vorzug + 1 },
     ];
     const ueber = p.y - p.r - 8 * k, unter = p.y + p.r + 21 * k;
-    const mittig = (seite, grund, dx, vorzug) => ({ seite, x: p.x + dx, y: grund, anker: "middle", feld: feld(p.x + dx - w / 2, grund), vorzug });
+    const mittig = (seite: "oben" | "unten", grund: number, dx: number, vorzug: number): Lage => ({ seite, x: p.x + dx, y: grund, anker: "middle", feld: feld(p.x + dx - w / 2, grund), vorzug });
     return [
       ...seitlich(0, 0), ...seitlich(5 * k, 2), ...seitlich(-5 * k, 2), ...seitlich(10 * k, 4), ...seitlich(-10 * k, 4),
       ...seitlich(15 * k, 6), ...seitlich(-15 * k, 6),
@@ -76,21 +92,21 @@
       ]),
     ];
   }
-  const ueberlapp = ([a0, b0, a1, b1], [c0, d0, c1, d1]) => Math.max(0, Math.min(a1, c1) - Math.max(a0, c0)) * Math.max(0, Math.min(b1, d1) - Math.max(b0, d0));
+  const ueberlapp = ([a0, b0, a1, b1]: Kasten, [c0, d0, c1, d1]: Kasten) => Math.max(0, Math.min(a1, c1) - Math.max(a0, c0)) * Math.max(0, Math.min(b1, d1) - Math.max(b0, d0));
 
   const beschriftungen = $derived.by(() => {
-    const innen = ([x0, y0, x1, y1]) => x0 >= 0 && y0 >= 0 && x1 <= FELD.breite && y1 <= FELD.hoehe;
+    const innen = ([x0, y0, x1, y1]: Kasten) => x0 >= 0 && y0 >= 0 && x1 <= FELD.breite && y1 <= FELD.hoehe;
     // Keine Beschriftung liegt über einem Punkt, beschriftet oder nicht, samt dem hellen Rand um Punkt und Schrift.
     // Zwischen zwei Beschriftungen bleiben 8 Pixel frei.
     const rand = 1.5 * k + 1.5;
-    const punktfeld = (q) => [q.x - q.r - rand, q.y - q.r - rand, q.x + q.r + rand, q.y + q.r + rand];
+    const punktfeld = (q: Punkt): Kasten => [q.x - q.r - rand, q.y - q.r - rand, q.x + q.r + rand, q.y + q.r + rand];
     const luft = 8 * pixel;
-    const mitLuft = ([x0, y0, x1, y1]) => [x0 - luft, y0 - luft, x1 + luft, y1 + luft];
-    const fertig = [];
+    const mitLuft = ([x0, y0, x1, y1]: Kasten): Kasten => [x0 - luft, y0 - luft, x1 + luft, y1 + luft];
+    const fertig: (Punkt & Lage)[] = [];
     // Der gewählte Ort zuerst, er behält seinen Namen immer, auch mit kleinem gewicht; die anderen weichen ihm.
     // Danach die wichtigen Orte: rang, dann gewicht, dann die Reihenfolge in orte.
-    const wert = (p) => [p.ort.rang ?? -Infinity, p.ort.gewicht ?? 1, -orte.indexOf(p.ort)];
-    const vor = (a, b) => { const [x, y] = [wert(a), wert(b)]; return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
+    const wert = (p: Punkt) => [p.ort.rang ?? -Infinity, p.ort.gewicht ?? 1, -orte.indexOf(p.ort)];
+    const vor = (a: Punkt, b: Punkt) => { const [x, y] = [wert(a), wert(b)]; return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
     const erster = punkte.find((p) => p.ort.name === gewaehlt);
     const kandidaten = [...(erster ? [erster] : []), ...punkte.filter((p) => p !== erster && (p.ort.gewicht ?? 1) >= beschriften).sort(vor)];
     for (const p of kandidaten) {
@@ -102,7 +118,7 @@
         .filter((l) => !fertig.some((f) => ueberlapp(mitLuft(l.feld), f.feld) > 0));
       // Findet der gewählte Ort keine freie Lage, nimmt er die, die am wenigsten von anderen Punkten verdeckt
       if (!moeglich.length && p === erster) {
-        const verdeckt = (l) => punkte.reduce((s, q) => s + (q !== p ? ueberlapp(l.feld, punktfeld(q)) : 0), 0);
+        const verdeckt = (l: Lage) => punkte.reduce((s, q) => s + (q !== p ? ueberlapp(l.feld, punktfeld(q)) : 0), 0);
         moeglich = alle.length ? [alle.reduce((a, b) => (verdeckt(b) < verdeckt(a) || (verdeckt(b) === verdeckt(a) && b.vorzug < a.vorzug) ? b : a))] : [];
       }
       if (!moeglich.length) continue;
@@ -113,7 +129,7 @@
     return fertig.sort((a, b) => orte.indexOf(a.ort) - orte.indexOf(b.ort));
   });
 
-  function taste(e, ort) {
+  function taste(e: KeyboardEvent, ort: O) {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     onwahl?.(ort);
