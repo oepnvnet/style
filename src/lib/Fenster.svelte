@@ -53,7 +53,9 @@
 <dialog {...rest} bind:this={fenster} class="fenster" aria-labelledby="{id}-titel" onclose={zu} onpointerdown={druck} onclick={klick}>
   <div class="innen">
     <div class="kopf">
-      <h2 id="{id}-titel">{titel}</h2>
+      <!-- Der Fokus beginnt beim Titel, nicht beim Knopf zum Schließen: Vorleser nennen zuerst, worum es geht -->
+      <!-- svelte-ignore a11y_autofocus, a11y_no_noninteractive_tabindex -->
+      <h2 id="{id}-titel" tabindex="-1" autofocus>{titel}</h2>
       <Rundknopf symbol="zu" titel="Schließen" onclick={() => fenster.close()} />
     </div>
     {#if children}<div class="inhalt">{@render children()}</div>{/if}
@@ -70,7 +72,7 @@
   /* Die Überschrift steht mittig zum Knopf; er ragt in den Rand, damit sein Kreuz auf der Flucht des Inhalts endet */
   .kopf { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--a-3);
     margin: -10px -12px var(--a-2) 0; background: var(--grund); }
-  h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; padding: 9px 0; }
+  h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; padding: 9px 0; outline: 0; }
   .inhalt { display: grid; gap: var(--a-4); }
   .knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--a-2); margin-top: var(--a-5); }
 
