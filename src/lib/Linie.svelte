@@ -149,7 +149,7 @@
 </div>
 
 <style>
-  .linie { display: flex; align-items: flex-start; }
+  .linie { container-type: inline-size; display: flex; align-items: flex-start; }
 
   /* Die Ringe stehen links in gleich breiten Spalten; die Linie läuft durch ihre Mitte */
   .halte { position: relative; isolation: isolate; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
@@ -158,11 +158,13 @@
     background: var(--tinte); }
   .mitEnde .strecke { right: 0; }
 
-  .halt { position: relative; display: grid; justify-items: start; gap: var(--a-3); padding-bottom: var(--a-2); color: var(--tinte-2);
+  .halt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; gap: var(--a-3); padding: 0 var(--a-2) var(--a-2) 0; color: var(--tinte-2);
     font-weight: 500; text-decoration: none; transition: color .12s; }
   .halt:hover, .halt.nah, .halt[aria-current] { color: var(--tinte); }
   .halt:focus-visible { outline-offset: 6px; border-radius: 4px; }
-  .name { display: inline-grid; }
+  /* Ein Name bleibt in seiner Spalte: schmal steht er kleiner, und was auch dann nicht passt, bricht um (#6) */
+  .name { display: inline-grid; max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
+  @container (max-width: 400px) { .name { font-size: var(--t-klein); } }
   .halt[aria-current] .name { font-weight: 600; }
   /* Hält die Breite des fetten Schnitts frei */
   .name::after { content: attr(data-name); font-weight: 600; height: 0; overflow: hidden; visibility: hidden; }
