@@ -45,3 +45,12 @@ export interface Kreuzzelle { wert: number | null; text?: string | null; href?: 
 export interface Streifentag {
   tag: string; name: string; kurz?: string; zeit: string; text: string; zustand: Fahrtstufe | "verpasst" | "ausfall"; titel?: string; href?: string | null;
 }
+
+/** Ein Anteil in Prozent mit einem Ereignis (Regen, Heimspiel) und sonst. */
+export interface Vergleichswert { mit: number; ohne: number }
+/** Was sonst, mehr und weniger in einer Zeichnung heißen: "auch ohne Spiel", "mehr am Spieltag". */
+export interface Vergleichsworte { sonst: string; mehr: string; weniger: string }
+/** Eine Säule der Vergleichssaeulen. name steht unter ihr, kurz ersetzt ihn auf schmalen Schirmen, voll lesen Vorleser. */
+export interface Vergleichssaeule extends Vergleichswert { name: string; kurz?: string; voll?: string; marke?: string }
+/** Ein Ring der Entfernungsringe, von innen nach außen. marke steht an seinem äußeren Rand. */
+export interface Vergleichsring extends Vergleichswert { name: string; marke?: string }

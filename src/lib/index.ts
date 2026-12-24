@@ -5,6 +5,7 @@ export { default as Bahnhofsuhr } from "./Bahnhofsuhr.svelte";
 export { default as Blase } from "./Blase.svelte";
 export { default as Datumswahl } from "./Datumswahl.svelte";
 export { default as Deutschlandkarte } from "./Deutschlandkarte.svelte";
+export { default as Entfernungsringe } from "./Entfernungsringe.svelte";
 export { default as Fahrt } from "./Fahrt.svelte";
 export { default as Fahrzeug } from "./Fahrzeug.svelte";
 export { default as Fahrzeuglegende } from "./Fahrzeuglegende.svelte";
@@ -13,6 +14,7 @@ export { default as Fenster } from "./Fenster.svelte";
 export { default as Geruest } from "./Geruest.svelte";
 export { default as Haken } from "./Haken.svelte";
 export { default as Hinweis } from "./Hinweis.svelte";
+export { default as HundertPunkte } from "./HundertPunkte.svelte";
 export { default as Kreuztabelle } from "./Kreuztabelle.svelte";
 export { default as Knopf } from "./Knopf.svelte";
 export { default as Kopf } from "./Kopf.svelte";
@@ -35,6 +37,7 @@ export { default as Symbol } from "./Symbol.svelte";
 export { default as Tagesreihe } from "./Tagesreihe.svelte";
 export { default as Tagestreifen } from "./Tagestreifen.svelte";
 export { default as Tagesverlauf } from "./Tagesverlauf.svelte";
+export { default as Vergleichssaeulen } from "./Vergleichssaeulen.svelte";
 export { default as Verlauf } from "./Verlauf.svelte";
 export { default as Verweis } from "./Verweis.svelte";
 export { default as Wahl } from "./Wahl.svelte";
@@ -46,9 +49,11 @@ export { default as Zurueck } from "./Zurueck.svelte";
 export { default as Zustand } from "./Zustand.svelte";
 export { SYMBOLE } from "./symbole.ts";
 export { stufe, stufeVonZehn, stufeVerspaetung, prozent } from "./stufe.ts";
+export { satzHundert, vonHundert } from "./hundert.ts";
 export { halbmesser, FERNZUEGE } from "./fahrzeug.ts";
 export { LAENDER, FELD, lage } from "./daten/laender.ts";
 export type { SymbolName } from "./symbole.ts";
 export type {
-  Balkenzeile, Fahrtstufe, Fahrzeugklasse, Kartenort, Kreuzkopf, Kreuzzelle, Option, Ranglistenort, Seite, Streifentag, Stufe, Sucheintrag, Suchgruppe, Verlaufswert,
+  Balkenzeile, Fahrtstufe, Fahrzeugklasse, Kartenort, Kreuzkopf, Kreuzzelle, Option, Ranglistenort, Seite, Streifentag, Stufe, Sucheintrag, Suchgruppe,
+  Vergleichsring, Vergleichssaeule, Vergleichswert, Vergleichsworte, Verlaufswert,
 } from "./typen.ts";

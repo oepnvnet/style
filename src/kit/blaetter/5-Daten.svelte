@@ -16,7 +16,18 @@
   import Kreuztabelle from "../../lib/Kreuztabelle.svelte";
   import Planmarke from "../../lib/Planmarke.svelte";
   import Tagestreifen from "../../lib/Tagestreifen.svelte";
+  import HundertPunkte from "../../lib/HundertPunkte.svelte";
+  import Vergleichssaeulen from "../../lib/Vergleichssaeulen.svelte";
+  import Entfernungsringe from "../../lib/Entfernungsringe.svelte";
   import type { Kartenort, Ranglistenort, Streifentag, Stufe } from "../../lib/typen.ts";
+
+  // Mit und ohne: Busse rund um ein Heimspiel (Oktober bis Dezember 2026) und ein Beispiel, in dem es weniger werden
+  const SPIEL = { sonst: "auch ohne Spiel", mehr: "mehr am Spieltag", weniger: "weniger am Spieltag" };
+  const FERIEN = { sonst: "auch in den Ferien", mehr: "mehr in den Ferien", weniger: "weniger in den Ferien" };
+  const SPIELSTUNDEN = [[8.8, 9.3], [10.9, 10.3], [15.5, 9.9], [17.3, 8.3], [10.1, 7.1], [6.9, 6.7], [11.1, 7.1], [15, 7.1], [10.1, 7], [7.1, 6.3]].map(([mit, ohne], i) => ({
+    mit, ohne, name: `${i > 4 ? "+" : i < 4 ? "−" : ""}${Math.abs(i - 4)} Std.`, kurz: `${i > 4 ? "+" : i < 4 ? "−" : ""}${Math.abs(i - 4)}`, marke: i === 4 ? "Anpfiff" : i === 6 ? "Abpfiff" : undefined }));
+  const TAGESZEIT = [[4, 6], [6, 13], [5, 8], [7, 9], [8, 11], [5, 5]].map(([mit, ohne], i) => ({ mit, ohne, name: `${6 + i * 3} Uhr`, kurz: `${6 + i * 3}` }));
+  const RINGE = [[18.2, 7.4], [13.1, 8], [11, 7.6], [9.8, 7.2], [9.3, 7.5], [8.7, 7.5], [7.9, 7], [7.6, 6.9]].map(([mit, ohne], i) => ({ mit, ohne, name: `${i} bis ${i + 1} km`, marke: `${i + 1} km` }));
 
   // 90 Tage einer Statusseite: die ersten 60 ohne Messung, zwei Störungen
   const REIHE = Array.from({ length: 90 }, (_, i) => {
@@ -146,6 +157,13 @@
 <div class="zeile"><span class="was">Zehn Punkte</span><div class="probe hoch"><ZehnPunkte von={9} /><ZehnPunkte von={7} /><ZehnPunkte von={4} /></div></div>
 <div class="zeile"><span class="was">Band: Teile eines Ganzen</span><div class="probe breit"><Band teile={TEILE} /></div></div>
 <div class="zeile"><span class="was">Zustand</span><div class="probe"><Zustand stufe="gut">in Betrieb</Zustand><Zustand stufe="zaeh">zeitweise</Zustand><Zustand stufe="schlecht">außer Betrieb</Zustand></div></div>
+
+<h3>Mit und ohne</h3>
+<div class="zeile" id="hundert"><span class="was">Hundert Punkte: ein Anteil</span><div class="probe breit"><HundertPunkte mit={12.5} ohne={7.7} worte={SPIEL} /></div></div>
+<div class="zeile"><span class="was">Weniger als sonst</span><div class="probe breit"><HundertPunkte mit={6} ohne={8.7} worte={FERIEN} /></div></div>
+<div class="zeile" id="vergleichssaeulen"><span class="was">Säulen: eine Folge</span><div class="probe breit"><Vergleichssaeulen name="Zu spät je Stunde" werte={SPIELSTUNDEN} worte={SPIEL} /></div></div>
+<div class="zeile"><span class="was">Säulen, weniger als sonst</span><div class="probe breit"><Vergleichssaeulen name="Zu spät je Tageszeit" werte={TAGESZEIT} worte={FERIEN} /></div></div>
+<div class="zeile" id="ringe"><span class="was">Ringe: Entfernung</span><div class="probe breit" style:max-width="420px"><Entfernungsringe name="Zu späte Busse nach Entfernung zum Stadion" werte={RINGE} /></div></div>
 
 <h3>Tagesverlauf</h3>
 <div class="zeile" id="tagesverlauf"><span class="was">Zu spät je Stunde, bis zur runden Grenze</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>

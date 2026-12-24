@@ -44,7 +44,7 @@ npm install github:oepnvnet/style
 ## Regeln
 
 - Alles Bedienbare ist 44 Pixel hoch und ganz rund. Abstände gehen in Schritten von 8.
-- Gelb steht für die Marke und für die eine Hauptaktion einer Ansicht. Gelbe Formen sind rund.
+- Gelb steht für die Marke und für die eine Hauptaktion einer Ansicht. Gelbe Formen sind rund; nur wo eine Zeichnung zeigt, was zu etwas dazukommt (`Vergleichssaeulen`), liegt Gelb auf einer Säule.
 - Ausgewählt ist immer schwarz.
 - Symbole kommen aus Lucide, nur über `Symbol`, 20 oder 16 Pixel groß. Ein fehlendes Symbol wird in `symbole.ts` aus Lucide ergänzt, nie selbst gezeichnet. Zeichen fremder Marken (Bluesky, Instagram) kommen unverändert aus Simple Icons.
 - Farbe trägt nie allein Bedeutung: zu jeder Stufe gehört ein Wort oder eine Zahl.
