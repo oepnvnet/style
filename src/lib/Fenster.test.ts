@@ -60,6 +60,13 @@ describe("Fenster", () => {
     expect(onzu).toHaveBeenCalledTimes(1);
   });
 
+  it("hat einen Knopf, der es schließt", async () => {
+    const { stand, onzu } = zeige(true);
+    await fireEvent.click(screen.getByRole("button", { name: "Schließen" }));
+    expect(stand.get("offen")).toBe(false);
+    expect(onzu).toHaveBeenCalledTimes(1);
+  });
+
   it("ein Klick neben das Fenster schließt es, ein Klick hinein nicht", async () => {
     const { stand, onzu, fenster } = zeige(true);
     const absatz = screen.getByText("Der Link zeigt Köln Hbf am 16. Dezember.");

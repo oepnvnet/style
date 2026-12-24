@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLDialogAttributes } from "svelte/elements";
+  import Rundknopf from "./Rundknopf.svelte";
 
   interface Props extends HTMLDialogAttributes {
     offen?: boolean;
@@ -13,10 +14,11 @@
    * Fenster über der Seite, gebaut auf <dialog>: Der Browser hält den Fokus darin und schließt es mit Escape.
    * Auf dem Telefon (bis 640 Pixel breit) kommt es als Blatt von unten, wie Liste und Datumswahl.
    * offen: mit bind:offen gebunden; Escape und ein Klick neben das Fenster setzen es auf false.
+   * Oben rechts steht der Knopf zum Schließen, er bleibt beim Scrollen stehen.
    * titel: Überschrift. children: der Inhalt. knoepfe: Knöpfe unten rechts, der Hauptknopf zuletzt.
    * onzu: kommt, sobald das Fenster zugeht.
    */
-  let { offen = $bindable(false), titel, children, knoepfe, onzu, ...rest }: Props = $props();
+  let { offen = $bindable(false), titel, children, knoepfe, onzu, onclose, onpointerdown, onclick, ...rest }: Props = $props();
 
   const id = $props.id();
   let fenster: HTMLDialogElement;
@@ -27,26 +29,33 @@
     else if (!offen && fenster.open) fenster.close();
   });
 
-  function zu() {
+  type Fensterereignis<E extends Event> = E & { currentTarget: EventTarget & HTMLDialogElement };
+  function zu(e: Fensterereignis<Event>) {
     offen = false;
     onzu?.();
+    onclose?.(e);
   }
 
   // Der Inhalt füllt das ganze Fenster, ein Klick auf <dialog> selbst traf also den Hintergrund.
   // Nur wenn Druck und Loslassen beide dort waren: wer im Feld Text markiert und draußen loslässt, schließt nichts.
-  function druck(e: PointerEvent) {
+  function druck(e: Fensterereignis<PointerEvent>) {
     druckDraussen = e.target === fenster;
+    onpointerdown?.(e);
   }
-  function klick(e: MouseEvent) {
+  function klick(e: Fensterereignis<MouseEvent>) {
     if (e.target === fenster && druckDraussen) fenster.close();
     druckDraussen = false;
+    onclick?.(e);
   }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={fenster} class="fenster" aria-labelledby="{id}-titel" onclose={zu} onpointerdown={druck} onclick={klick} {...rest}>
+<dialog {...rest} bind:this={fenster} class="fenster" aria-labelledby="{id}-titel" onclose={zu} onpointerdown={druck} onclick={klick}>
   <div class="innen">
-    <h2 id="{id}-titel">{titel}</h2>
+    <div class="kopf">
+      <h2 id="{id}-titel">{titel}</h2>
+      <Rundknopf symbol="zu" titel="Schließen" onclick={() => fenster.close()} />
+    </div>
     {#if children}<div class="inhalt">{@render children()}</div>{/if}
     {#if knoepfe}<div class="knoepfe">{@render knoepfe()}</div>{/if}
   </div>
@@ -58,7 +67,10 @@
   .fenster::backdrop { background: var(--schleier); }
 
   .innen { padding: var(--a-5); }
-  h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; margin-bottom: var(--a-2); }
+  /* Die Überschrift steht mittig zum Knopf; er ragt in den Rand, damit sein Kreuz auf der Flucht des Inhalts endet */
+  .kopf { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--a-3);
+    margin: -10px -12px var(--a-2) 0; background: var(--grund); }
+  h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; padding: 9px 0; }
   .inhalt { display: grid; gap: var(--a-4); }
   .knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--a-2); margin-top: var(--a-5); }
 
