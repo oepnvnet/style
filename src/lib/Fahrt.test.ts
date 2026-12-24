@@ -75,5 +75,9 @@ describe("Fahrt", () => {
     expect(text).toBe("fiel aus");
     expect(stufe).toBe("schlecht");
     expect(el!.classList.contains("aus")).toBe(true);
+    // Auch ohne Farbe zu sehen: ein Kreuz statt des Punkts, und der Text sagt, was los ist
+    expect(el!.querySelector("[data-symbol=ausfall]")).not.toBeNull();
+    expect(el!.querySelector(".punkt")).toBeNull();
+    expect(fahrt({ ausfall: "hält hier nicht" }).text).toBe("hält hier nicht");
   });
 });

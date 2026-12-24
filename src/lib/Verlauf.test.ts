@@ -86,6 +86,14 @@ describe("Verlauf", () => {
 
   it("sagt, wenn es noch keine Daten gibt", () => {
     render(Verlauf, { werte: [{ zeit: "2026-12-14", wert: null }, { zeit: "2026-12-15", wert: null }] });
-    expect(screen.getByText("Noch keine Daten")).toBeTruthy();
+    expect(screen.getByText("Keine Daten")).toBeTruthy();
+  });
+
+  it("zeichnet einen ausgefallenen Tag gestreift statt als Säule bis 100 % und sagt, was das heißt", () => {
+    const { container } = render(Verlauf, { werte: [{ zeit: "2026-12-14", wert: 92, zusatz: "2 von 9 Halten fielen aus" }, { zeit: "2026-12-15", wert: 0, ausfall: true }] });
+    expect(container.querySelector(".achse")!.textContent).toContain("10");
+    expect([...container.querySelectorAll(".spalte")].map((s) => s.getAttribute("title"))).toEqual([expect.stringMatching(/zu spät, 2 von 9 Halten fielen aus$/), "Di, 15. Dezember: fiel aus"]);
+    expect(container.querySelectorAll(".saeulen .ausfall")).toHaveLength(1);
+    expect(container.querySelector(".erklaert")!.textContent).toBe("fiel aus");
   });
 });

@@ -170,7 +170,8 @@
   <Fahrt zeit="15:21" linie="RE 1" ziel="Aachen Hbf" gleis="2" verspaetung={14} einzeilig />
   <Fahrt zeit="15:16" linie="RB 26" ziel="Mainz Hbf" gleis="8" neuesGleis="7" verspaetung={0} einzeilig />
   <Fahrt zeit="15:27" linie="RB 48" ziel="Wuppertal Hbf" gleis="3" einzeilig />
-  <Fahrt zeit="15:12" linie="S 11" ziel="Bergisch Gladbach" gleis="11" ausfall einzeilig />
+  <Fahrt zeit="15:12" linie="S 11" ziel="Bergisch Gladbach" gleis="11" ausfall="fällt aus" einzeilig />
+  <Fahrt zeit="15:14" linie="S 11" ziel="Düsseldorf Flughafen Terminal" gleis="11" ausfall="hält hier nicht" einzeilig={breite > 640} />
   <Fahrt zeit="15:44" linie="RE 7" ziel="Rheine über Münster (Westf) Hbf" gleis="10" verspaetung={2} einzeilig />
 </div></div></div>
 <div class="zeile"><span class="was">Säulen, die wählen</span><div class="probe breit"><Tagesverlauf werte={WERTE} wahlbar bind:gewaehlt={ab} /></div></div>
@@ -194,6 +195,7 @@
 <h3>Werte</h3>
 <div class="zeile" id="balkenliste"><span class="was">Balkenliste, Minuten je Linie</span><div class="probe breit"><Balkenliste zeilen={LINIEN} format={minuten} menge="Linien" anzahl={6} /></div></div>
 <div class="zeile"><span class="was">Pünktlichkeit mit Stufe, Verweise</span><div class="probe breit"><Balkenliste zeilen={LINIEN.slice(0, 4).map((l, i) => ({ name: l.name, wert: 96 - i * 6, text: `${96 - i * 6} %`, stufe: (["gut", "gut", "zaeh", "schlecht"] as const)[i], href: "#balkenliste" }))} bis={100} /></div></div>
+<div class="zeile" id="verlauf-ausfall"><span class="was">Ein Zug über vier Wochen, an drei Tagen ausgefallen</span><div class="probe breit"><Verlauf werte={SECHZIG.slice(-28).map((t, i) => ([4, 5, 19].includes(i) ? { ...t, wert: 0, ausfall: true } : t))} /></div></div>
 <div class="zeile" id="verlauf"><span class="was">Verlauf, zu spät je Tag, 60 Tage, Sonntage blass</span><div class="probe breit"><Verlauf werte={SECHZIG} /></div></div>
 <div class="zeile"><span class="was">Verlauf, Minuten je Stunde</span><div class="probe breit"><Verlauf werte={VIERUNDZWANZIG} art="wert" format={minuten} /></div></div>
 <div class="zeile" id="kreuztabelle"><span class="was">Kreuztabelle, Stunde × Wochentag</span><div class="probe breit"><Kreuztabelle zeilen={STUNDEN} spalten={WOCHENTAGE} werte={KREUZ} ecke="%" /></div></div>

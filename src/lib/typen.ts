@@ -33,7 +33,7 @@ export interface Balkenzeile { name: string; wert: number | null; text?: string 
 
 /** Eine Säule im Verlauf. */
 export interface Verlaufswert {
-  zeit: string; wert: number | null; text?: string | null; stufe?: Stufe | "" | null; blass?: boolean; wenig?: boolean; href?: string | null;
+  zeit: string; wert: number | null; text?: string | null; stufe?: Stufe | "" | null; blass?: boolean; wenig?: boolean; ausfall?: boolean; zusatz?: string; href?: string | null;
 }
 
 /** Kopf einer Zeile oder Spalte der Kreuztabelle. */
@@ -43,5 +43,5 @@ export interface Kreuzzelle { wert: number | null; text?: string | null; href?: 
 
 /** Ein Tag im Tagestreifen. */
 export interface Streifentag {
-  tag: string; name: string; kurz?: string; zeit: string; text: string; zustand: Fahrtstufe | "verpasst"; titel?: string; href?: string | null;
+  tag: string; name: string; kurz?: string; zeit: string; text: string; zustand: Fahrtstufe | "verpasst" | "ausfall"; titel?: string; href?: string | null;
 }

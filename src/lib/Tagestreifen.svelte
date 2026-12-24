@@ -14,7 +14,7 @@
   /**
    * Eine Abfahrt Tag für Tag: je Tag eine Marke mit Datum, Ankunft und wie viel später. Die Marke sagt den Zustand:
    * "gut" (pünktlich, Haken), "zaeh" (etwas später), "schlecht" (spät oder nicht angekommen), "verpasst" (Anschluss
-   * verpasst, Kreuz im Ring), "ohne" (keine Zeiten gemeldet, leerer Ring). Die Stufen kommen von stufeVerspaetung,
+   * verpasst, Kreuz im Ring), "ausfall" (fiel aus, gefüllt mit Kreuz), "ohne" (keine Zeiten gemeldet, leerer Ring). Die Stufen kommen von stufeVerspaetung,
    * wie auf der Tafel. Bei vielen Tagen (mehr als `eng`) wird es eine Reihe aus Marken; Datum, Ankunft und Text stehen
    * dann unter der Reihe für die Marke, auf die man zeigt, tippt oder mit Tab geht, sonst für den letzten Tag.
    * tage: [{ tag (Schlüssel), name („Mo 14.12.“), kurz („Mo“, unter der Marke in der Reihe), zeit („07:42“),
@@ -26,7 +26,7 @@
   const reihe = $derived(tage.length > eng);
   let gezeigt = $state<string | null>(null);
   const aktiv = $derived(tage.find((t) => t.tag === gezeigt) ?? tage.at(-1));
-  const zeichen: Partial<Record<Streifentag["zustand"], SymbolName>> = { gut: "haken", verpasst: "zu" };
+  const zeichen: Partial<Record<Streifentag["zustand"], SymbolName>> = { gut: "haken", verpasst: "zu", ausfall: "zu" };
 </script>
 
 {#snippet marke(t: Streifentag)}
@@ -75,12 +75,13 @@
   .marke { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--grund); background: var(--f, transparent); }
   .marke.gut { --f: var(--f-gut); }
   .marke.zaeh { --f: var(--f-zaeh); }
-  .marke.schlecht { --f: var(--f-schlecht); }
+  .marke.schlecht, .marke.ausfall { --f: var(--f-schlecht); }
   .marke.verpasst { border: 2px solid var(--schlecht); color: var(--schlecht); }
   .marke.ohne { border: 2px solid var(--linie-2); }
   .text { color: var(--tinte-2); }
   .text.zaeh { color: var(--zaeh); }
-  .text.schlecht, .text.verpasst { color: var(--schlecht); }
+  .text.schlecht, .text.verpasst, .text.ausfall { color: var(--schlecht); }
+  .text.ausfall { font-weight: 600; }
 
   /* Wenige Tage: jeder mit Datum, darunter Marke, Ankunft und Text; sie brechen um, wie Platz ist */
   .einzeln { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--a-4) var(--a-3); margin: 0; padding: 0; list-style: none; }

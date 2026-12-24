@@ -3,7 +3,7 @@
 // Zeichen fremder Marken führt Lucide nicht: sie kommen unverändert aus Simple Icons (simpleicons.org, CC0) und sind
 // gefüllt statt gestrichen. Sie stehen nur für den Verweis auf das eigene Konto dort.
 import {
-  Ban, Bike, Calendar, Car, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Construction, Elevator,
+  Ban, Bike, Calendar, Car, Check, ChevronDown, ChevronLeft, ChevronRight, CircleX, Clock, Construction, Elevator,
   ExternalLink, Info, Layers, Link, ListFilter, LoaderCircle, LocateFixed, Maximize, Menu, Minus, Moon, Plus,
   Route, Scooter, Search, StairsArrowUpRight, Sun, TriangleAlert, X, type IconNode,
 } from "lucide";
@@ -45,6 +45,7 @@ export const SYMBOLE = {
   strecke: Route,
   baustelle: Construction,
   sperrung: Ban,
+  ausfall: CircleX,
   rad: Bike,
   roller: Scooter,
   auto: Car,
