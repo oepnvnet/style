@@ -57,20 +57,18 @@ describe("Verlauf", () => {
     expect(s[2].querySelector<HTMLElement>(".ohne")).not.toBeNull();
     expect(container.querySelector("em")).toBeNull();
     // 8 % und 20 % zu spät: die Achse reicht bis 20 %, der schlechtere Tag ist die volle Säule
-    expect(s[0].querySelector<HTMLElement>(".saeule")!.style.height).toBe("40%");
-    expect(s[1].querySelector<HTMLElement>(".saeule")!.style.height).toBe("100%");
+    expect(s[0].querySelector<HTMLElement>(".saeule")!.style.getPropertyValue("--hoehe")).toBe("40%");
+    expect(s[1].querySelector<HTMLElement>(".saeule")!.style.getPropertyValue("--hoehe")).toBe("100%");
     expect([...container.querySelectorAll<HTMLElement>(".achse span")].map((x) => x.textContent)).toEqual([`20${P}zu spät`, `10${P}`, `0${P}`]);
-    expect(container.querySelector<HTMLElement>(".farben")!.textContent.replace(/\s+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
   });
 
   it("zeigt Werte grau von 0 an, ohne Farben-Zeile", () => {
     const werte = [{ zeit: "2026-12-14", wert: 2 }, { zeit: "2026-12-15", wert: 8, text: "8 min" }];
     const { container } = render(Verlauf, { werte, art: "wert" });
     const s = [...container.querySelectorAll<HTMLElement>(".saeule")];
-    expect(s.map((x) => x.style.height)).toEqual(["25%", "100%"]);
+    expect(s.map((x) => x.style.getPropertyValue("--hoehe"))).toEqual(["25%", "100%"]);
     expect(s.some((x) => ["gut", "zaeh", "schlecht"].some((k) => x.classList.contains(k)))).toBe(false);
     expect(container.querySelector("em")).toBeNull();
-    expect(container.querySelector<HTMLElement>(".farben")).toBeNull();
   });
 
   it("macht Säulen zu Verweisen oder Knöpfen und meldet die Wahl", async () => {

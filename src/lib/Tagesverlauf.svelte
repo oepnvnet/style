@@ -4,12 +4,11 @@
   import { spaet, spaetOben } from "./spaet.ts";
 
   interface Props extends HTMLAttributes<HTMLDivElement> {
-    werte?: ({ anteil?: number | null } | null | undefined)[];
+    werte?: ({ anteil?: number | null; wenig?: boolean } | null | undefined)[];
     gewaehlt?: number | null;
     wahlbar?: boolean;
     ab?: number;
     zeitraum?: string | null;
-    legende?: boolean;
     onwahl?: (stunde: number) => void;
   }
 
@@ -17,27 +16,29 @@
    * Der Tag in 24 Säulen. werte: je Stunde { anteil }, der pünktliche Anteil in Prozent. Die Höhe ist, was zu spät kam
    * oder ausfiel (100 minus anteil), von 0 bis zu einer runden Obergrenze, die gerade reicht (spaet.ts): so ist die
    * Stunde mit den meisten Verspätungen die höchste Säule. Links stehen 0 %, die Mitte und die Obergrenze mit „zu spät“.
-   * Die Farbe folgt dem pünktlichen Anteil in denselben drei Stufen wie überall; unter den Stunden steht eine kurze
-   * Zeile, was die Farben heißen (und bei laufenden 24 Stunden der Zeitraum).
+   * Die Farbe folgt dem pünktlichen Anteil in denselben drei Stufen wie überall. Sie sagt dasselbe wie die Höhe, darum
+   * braucht das Bild keine Erklärung der Farben.
+   * wenig: in der Stunde hielt zu wenig für eine Aussage (ein einziger Bus nachts um eins); sie bleibt ohne Säule, sagt es
+   * im Titel und zählt nicht für die Obergrenze, lässt sich aber wählen.
    * wahlbar: die Säulen sind Knöpfe und wählen ein Fenster von drei Stunden; gewaehlt ist dessen erste Stunde oder null.
    * onwahl(stunde) meldet die neue Wahl.
    * Stunden ohne Wert (fehlt am Ende, null oder ohne anteil) bleiben leer; ohne jeden Wert steht „Noch keine Daten“ über der Achse.
    * ab: die Uhrzeit der ersten Säule. werte[i] ist die Stunde ab + i, über Mitternacht weiter; für die letzten 24 Stunden
    * etwa ab={6}: die Achse zeigt 6 … 5 Uhr, die neueste Stunde rechts. gewaehlt und onwahl zählen Säulen, nicht Uhrzeiten.
    * zeitraum: kurze Angabe unter der Achse (Vorgabe: „Letzte 24 Stunden“, wenn ab ≠ 0, sonst leer).
-   * legende: false blendet die Farben-Zeile aus (Vorgabe: true, sobald es Daten gibt).
    */
-  let { werte = [], gewaehlt = $bindable(null), wahlbar = false, ab = 0, zeitraum = null, legende = true, onwahl, ...rest }: Props = $props();
+  let { werte = [], gewaehlt = $bindable(null), wahlbar = false, ab = 0, zeitraum = null, onwahl, ...rest }: Props = $props();
 
   const uhr = (i: number) => (((ab + i) % 24) + 24) % 24;
 
-  const da = (w: { anteil?: number | null } | null | undefined): w is { anteil: number } => w != null && Number.isFinite(w.anteil);
-  const stunden = $derived(Array.from({ length: 24 }, (_, h) => h).filter((h) => da(werte[h])));
+  const da = (w: { anteil?: number | null; wenig?: boolean } | null | undefined): w is { anteil: number; wenig?: boolean } => w != null && Number.isFinite(w.anteil);
+  const stunden = $derived(Array.from({ length: 24 }, (_, h) => h).filter((h) => da(werte[h]) && !werte[h]!.wenig));
   const oben = $derived(spaetOben(stunden.map((h) => spaet(werte[h]!.anteil!))));
   const saeulen = $derived(
     Array.from({ length: 24 }, (_, h) => {
       const w = werte[h];
       if (!da(w)) return { h, uhr: uhr(h), leer: true, wort: `${uhr(h)} Uhr: keine Daten` };
+      if (w.wenig) return { h, uhr: uhr(h), leer: true, wort: `${uhr(h)} Uhr: zu wenig Fahrten für eine Aussage` };
       const s = spaet(w.anteil);
       // Eine Säule knapp über 0 % bleibt als schmaler Streifen sichtbar
       const hoehe = s > 0 ? Math.max(2, (s / oben) * 100) : 0;
@@ -45,9 +46,9 @@
     }),
   );
   const leer = $derived(!stunden.length);
+  const nurWenig = $derived(leer && werte.some((w) => w?.wenig));
   const rollend = $derived((((ab % 24) + 24) % 24) !== 0);
   const zeitText = $derived(zeitraum ?? (rollend ? "Letzte 24 Stunden" : ""));
-  const zeigeFuss = $derived(Boolean(zeitText) || (legende && !leer));
   const imFenster = (h: number) => gewaehlt != null && h >= gewaehlt && h < gewaehlt + 3;
 
   let gruppe = $state<HTMLElement>();
@@ -82,30 +83,19 @@
           tabindex={(gewaehlt == null ? s.h === 0 : s.h === gewaehlt + 1) ? 0 : -1}
           onclick={() => waehle(s.h - 1)}
           onkeydown={taste}
-        >{#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" class:blass={gewaehlt != null && !imFenster(s.h)} style:height="{s.hoehe}%"></i>{/if}</button>
+        >{#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" class:blass={gewaehlt != null && !imFenster(s.h)} style:--hoehe="{s.hoehe}%"></i>{/if}</button>
       {:else}
         <span class="spalte" role="img" title={s.wort} aria-label={s.wort}>
-          {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" style:height="{s.hoehe}%"></i>{/if}
+          {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" style:--hoehe="{s.hoehe}%"></i>{/if}
         </span>
       {/if}
     {/each}
-    {#if leer}<p class="keine">Noch keine Daten</p>{/if}
+    {#if leer}<p class="keine">{nurWenig ? "Zu wenig Fahrten für eine Aussage" : "Noch keine Daten"}</p>{/if}
   </div>
   <div class="stunden" aria-hidden="true">
     {#each saeulen as s}<span>{#if s.uhr % 3}{""}{:else if s.uhr === 0 && rollend}0<span class="wort">{" Uhr"}</span>{:else}{s.uhr}{/if}</span>{/each}
   </div>
-  {#if zeigeFuss}
-    <div class="fuss">
-      {#if zeitText}<span class="zeitraum">{zeitText}</span>{/if}
-      {#if legende && !leer}
-        <span class="farben">
-          <span><i class="gut"></i>meist pünktlich</span>
-          <span><i class="zaeh"></i>öfter zu spät</span>
-          <span><i class="schlecht"></i>oft zu spät</span>
-        </span>
-      {/if}
-    </div>
-  {/if}
+  {#if zeitText}<p class="zeitraum">{zeitText}</p>{/if}
 </div>
 
 <style>
@@ -124,7 +114,8 @@
 
   .spalte { position: relative; z-index: 1; display: flex; align-items: flex-end; height: 100%; min-width: 0; padding: 0; border: 0; background: none; border-radius: var(--r-saeule) var(--r-saeule) 0 0; }
   button.spalte { cursor: pointer; }
-  .saeule { display: block; width: 100%; position: relative; border-radius: var(--r-saeule) var(--r-saeule) 0 0; background: var(--f); transition: opacity .12s; }
+  /* Die Säule ist immer so hoch wie das Bild und zeigt nur ihren unteren Teil: so verschiebt sich nichts, wenn neue Werte kommen */
+  .saeule { display: block; width: 100%; height: 100%; clip-path: inset(calc(100% - var(--hoehe)) 0 0 round var(--r-saeule) var(--r-saeule) 0 0); background: var(--f); transition: opacity .12s; }
   .blass { opacity: .32; }
   /* Eine Stunde ohne Wert: nur ein Strich auf der Achse, damit der Tag seine Länge behält */
   .ohne { display: block; width: 100%; height: 2px; border-radius: 1px; background: var(--linie); }
@@ -141,11 +132,6 @@
   .stunden > span { display: flex; justify-content: center; white-space: pre; }
   @container (max-width: 480px) { .stunden .wort { display: none; } }
 
-  .fuss { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a-1) var(--a-4);
-    margin-top: var(--a-2); font-size: 12px; line-height: 16px; color: var(--tinte-2); }
-  .zeitraum { white-space: nowrap; }
-  .farben { display: flex; flex-wrap: wrap; gap: var(--a-1) var(--a-3); }
-  .farben span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .farben i { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--f); }
+  .zeitraum { grid-column: 2; margin-top: var(--a-2); font-size: 12px; line-height: 16px; color: var(--tinte-2); }
   @media (prefers-reduced-motion: reduce) { .saeule { transition: none; } }
 </style>

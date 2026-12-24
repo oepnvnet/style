@@ -149,7 +149,7 @@
 
 <h3>Tagesverlauf</h3>
 <div class="zeile" id="tagesverlauf"><span class="was">Zu spät je Stunde, bis zur runden Grenze</span><div class="probe breit"><Tagesverlauf werte={WERTE} /></div></div>
-<div class="zeile" id="tagesverlauf-alternative"><span class="was">Vorschlag: nur Stunden unter 90 % farbig</span><div class="probe breit nurzaeh"><Tagesverlauf werte={WERTE} /></div></div>
+<div class="zeile" id="tagesverlauf-wenig"><span class="was">Nachts zu wenig Fahrten für eine Aussage</span><div class="probe breit"><Tagesverlauf werte={WERTE.map((w, h) => (h > 0 && h < 4 ? { anteil: h * 10, wenig: true } : w))} /></div></div>
 <div class="zeile"><span class="was">Früher Morgen, erst sieben Stunden</span><div class="probe breit"><Tagesverlauf werte={WERTE.slice(0, 7)} /></div></div>
 <div class="zeile" id="tagesverlauf-ab"><span class="was">Die letzten 24 Stunden, ab 6 Uhr</span><div class="probe breit"><Tagesverlauf werte={WERTE} ab={6} /></div></div>
 <div class="zeile"><span class="was">Ohne Daten</span><div class="probe breit"><Tagesverlauf werte={[]} /></div></div>
@@ -214,8 +214,6 @@
   .tafelstunde h4 { margin: 0; font-size: var(--t-klein); font-weight: 600; color: var(--tinte-2); }
   .karte { display: block; max-width: 480px; }
   .marken { display: grid; gap: var(--a-3); max-width: 240px; }
-  /* Nur zur Ansicht: Stunden ab 90 % grau, Farbe nur, wo es hakt */
-  .nurzaeh :global(.saeule.gut) { --f: var(--linie-2); }
   @media (max-width: 640px) {
     .fahrten { grid-template-columns: minmax(0, 1fr); }
     .tafelstunde { grid-template-columns: 48px minmax(0, 1fr); gap: 0 var(--a-4); }

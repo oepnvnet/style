@@ -21,25 +21,24 @@ describe("Tagesverlauf", () => {
     const { container } = render(Tagesverlauf, { werte });
     const saeulen = [...container.querySelectorAll<HTMLElement>(".saeule")];
     expect(saeulen).toHaveLength(24);
-    expect(saeulen[17].style.height).toBe("0%");
-    expect(parseFloat(saeulen[3].style.height)).toBeCloseTo(90);
-    expect(parseFloat(saeulen[0].style.height)).toBeCloseTo((5 / 30) * 100);
+    expect(saeulen[17].style.getPropertyValue("--hoehe")).toBe("0%");
+    expect(parseFloat(saeulen[3].style.getPropertyValue("--hoehe"))).toBeCloseTo(90);
+    expect(parseFloat(saeulen[0].style.getPropertyValue("--hoehe"))).toBeCloseTo((5 / 30) * 100);
     // Die Stunde mit den meisten Verspätungen ist die höchste Säule
-    const hoehen = saeulen.map((s) => parseFloat(s.style.height));
+    const hoehen = saeulen.map((s) => parseFloat(s.style.getPropertyValue("--hoehe")));
     expect(hoehen.indexOf(Math.max(...hoehen))).toBe(3);
     expect(saeulen[0].classList.contains("gut")).toBe(true); // 95 %
     expect(saeulen[16].classList.contains("zaeh")).toBe(true); // 83 %
     expect(saeulen[3].classList.contains("schlecht")).toBe(true); // 73 %
     expect([...container.querySelectorAll<HTMLElement>(".achse span")].map((s) => s.textContent)).toEqual([`${p(30)}zu spät`, p(15), p(0)]);
-    expect(container.querySelector<HTMLElement>(".farben")!.textContent.replace(/\s+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
   });
 
   it("reicht an einem schlechten Tag bis 100 % und zeigt kleine Werte sichtbar an", () => {
     const werte = WERTE.map((w, h) => (h === 8 ? { anteil: 1 } : h === 9 ? { anteil: 99.9 } : w));
     const { container } = render(Tagesverlauf, { werte });
     expect([...container.querySelectorAll<HTMLElement>(".achse span")].map((s) => s.textContent)).toEqual([`${p(100)}zu spät`, p(50), p(0)]);
-    expect(container.querySelectorAll<HTMLElement>(".saeule")[8].style.height).toBe("99%");
-    expect(container.querySelectorAll<HTMLElement>(".saeule")[9].style.height).toBe("2%");
+    expect(container.querySelectorAll<HTMLElement>(".saeule")[8].style.getPropertyValue("--hoehe")).toBe("99%");
+    expect(container.querySelectorAll<HTMLElement>(".saeule")[9].style.getPropertyValue("--hoehe")).toBe("2%");
   });
 
   it("nennt jede Stunde im Titel und verzichtet auf schwebende Zahlen über den Säulen", () => {
@@ -105,6 +104,17 @@ describe("Tagesverlauf", () => {
     const { container, an } = wahlbar();
     expect(an()).toEqual([]);
     expect(container.querySelectorAll<HTMLElement>(".blass")).toHaveLength(0);
+  });
+
+  it("zeichnet eine Stunde mit zu wenig Fahrten nicht als schlechte Stunde, sie bleibt aber wählbar", async () => {
+    const onwahl = vi.fn();
+    const werte = Array.from({ length: 24 }, (_, h) => (h === 1 ? { anteil: 0, wenig: true } : { anteil: 92 }));
+    const { container } = render(Tagesverlauf, { werte, wahlbar: true, onwahl });
+    expect(container.querySelectorAll(".saeule")).toHaveLength(23);
+    expect(container.querySelector(".achse .oben")!.textContent).toContain("10");
+    const eins = within(container).getByRole("button", { name: "1 Uhr: zu wenig Fahrten für eine Aussage" });
+    await fireEvent.click(eins);
+    expect(onwahl).toHaveBeenCalledWith(0);
   });
 
   it("zeichnet ohne Werte die leere Achse und sagt, dass noch keine Daten da sind", () => {
