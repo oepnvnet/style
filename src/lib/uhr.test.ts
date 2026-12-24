@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { RUNDE_S, SCHRITT_S, sekundenWinkel, zeiger } from "./uhr.ts";
 

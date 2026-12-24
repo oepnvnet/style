@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => ({
   resolve: mode === "test" ? { conditions: ["browser"] } : {},
   test: {
     environment: "jsdom",
+    pool: "threads",
     include: ["src/**/*.test.ts"],
   },
 }));
