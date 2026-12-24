@@ -14,7 +14,7 @@
    * Der Anteil zu später Fahrten in einer Folge (Stunden vor und nach dem Anpfiff, Stärke des Regens), je Schritt eine Säule
    * ab 0: grau, was sonst zu spät ist, gelb obendrauf, was dazukommt. Fallen welche weg, zeigt ein gestrichelter Rahmen, wie
    * hoch die Säule sonst wäre. Jede Säule trägt ihre Zahl in Prozent, oben drauf oder, im gestrichelten Rahmen, oben im Grau;
-   * die mit dem größten Unterschied ist fett. Eine Achse braucht das Bild darum nicht.
+   * die höchste ist fett. Eine Achse braucht das Bild darum nicht.
    * werte: [{ name, kurz, voll, marke, mit, ohne }], in Prozent. marke: ein Wort unter der Säule („Anpfiff“). voll: der
    * Schritt in Worten für Titel und Vorleser. worte: wie bei HundertPunkte; ohne sie fehlt die Erklärung der Farben, wenn sie
    * gleich darüber schon steht. name: was die Säulen zeigen, für Vorleser. --hoehe am Baustein ändert die Höhe der Säulen.
@@ -23,8 +23,8 @@
 
   const saeulen = $derived(werte.map((w) => ({ ...w, v: vonHundert(w) })));
   const oben = $derived(Math.max(1, ...saeulen.map((s) => Math.max(s.v.mit, s.v.sonst))));
-  const groesster = $derived(Math.max(...saeulen.map((s) => Math.abs(s.v.mit - s.v.sonst))));
-  const stark = $derived(saeulen.findIndex((s) => groesster > 0 && Math.abs(s.v.mit - s.v.sonst) === groesster));
+  const hoechste = $derived(Math.max(...werte.map((w) => w.mit)));
+  const stark = $derived(werte.findIndex((w) => w.mit === hoechste));
   const marken = $derived(saeulen.some((s) => s.marke));
 </script>
 

@@ -29,15 +29,16 @@ describe("Mit und ohne", () => {
     expect(arten(screen.getByRole("img", { name: "6 von 100 zu spät, sonst 9" }))).toEqual({ sonst: 6, weniger: 3, leer: 91 });
   });
 
-  it("nennt je Säule den Schritt mit beiden Zahlen und hebt den größten Unterschied hervor", () => {
+  it("nennt je Säule den Schritt mit beiden Zahlen und hebt die höchste Zahl hervor", () => {
     render(Vergleichssaeulen, { name: "Zu spät je Stunde", worte: SPIEL, werte: [
-      { name: "−1", voll: "Eine Stunde vor dem Anpfiff", mit: 17.3, ohne: 8.3 }, { name: "0", marke: "Anpfiff", mit: 6.9, ohne: 6.7 }, { name: "+1", mit: 5, ohne: 9 },
+      { name: "−1", voll: "Eine Stunde vor dem Anpfiff", mit: 17.3, ohne: 8.3 }, { name: "0", marke: "Anpfiff", mit: 6.9, ohne: 6.7 }, { name: "+1", mit: 5, ohne: 9 }, { name: "+3", mit: 17.4, ohne: 9.4 },
     ] });
     const bild = screen.getByRole("group", { name: "Zu spät je Stunde" });
     expect(within(bild).getAllByRole("img").map((s) => s.getAttribute("aria-label"))).toEqual([
-      "Eine Stunde vor dem Anpfiff: 17 von 100 zu spät, sonst 8", "0: 7 von 100 zu spät, sonst genauso viele", "+1: 5 von 100 zu spät, sonst 9",
+      "Eine Stunde vor dem Anpfiff: 17 von 100 zu spät, sonst 8", "0: 7 von 100 zu spät, sonst genauso viele", "+1: 5 von 100 zu spät, sonst 9", "+3: 17 von 100 zu spät, sonst 9",
     ]);
-    expect([...bild.querySelectorAll("b.stark")].map((b) => b.textContent)).toEqual([`17${String.fromCharCode(160)}%`]);
+    // gerundet stehen zwei Säulen auf 17: fett ist nur die, die wirklich höher ist
+    expect([...bild.querySelectorAll("b")].map((b) => b.classList.contains("stark"))).toEqual([false, false, false, true]);
   });
 
   it("liest die Ringe von innen nach außen vor", () => {
