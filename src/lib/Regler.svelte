@@ -14,20 +14,21 @@
    * wert: die Zahl, bindbar. min, max, schritt: der Bereich. children: die Beschriftung, darf den Wert nennen.
    * onwechsel(wert) läuft bei jeder Bewegung.
    */
-  let { wert = $bindable(0), min = 0, max = 100, schritt = 1, disabled = false, children, onwechsel, ...rest }: Props = $props();
+  let { wert = $bindable(0), min = 0, max = 100, schritt = 1, disabled = false, children, onwechsel, oninput, ...rest }: Props = $props();
 
   // Anteil von 0 bis 1; Chromium malt damit den gefüllten Teil der Bahn, Firefox nimmt ::-moz-range-progress
   const anteil = $derived(max > min ? Math.min(1, Math.max(0, (wert - min) / (max - min))) : 0);
 
-  function bewege(e: Event & { currentTarget: HTMLInputElement }) {
+  function bewege(e: Event & { currentTarget: EventTarget & HTMLInputElement }) {
     wert = Number(e.currentTarget.value);
     onwechsel?.(wert);
+    oninput?.(e as Parameters<NonNullable<typeof oninput>>[0]);
   }
 </script>
 
 <label class="regler" class:gesperrt={disabled}>
   <span>{@render children?.()}</span>
-  <input type="range" {min} {max} step={schritt} value={wert} {disabled} oninput={bewege} style:--anteil={anteil} {...rest} />
+  <input {...rest} type="range" {min} {max} step={schritt} value={wert} {disabled} oninput={bewege} style:--anteil={anteil} />
 </label>
 
 <style>

@@ -17,7 +17,8 @@ export interface Seite { wert: string; name: string; href: string; extern?: bool
 
 /** Ein Vorschlag der Suche; wert ist frei, die Suche reicht den ganzen Eintrag weiter. */
 export interface Sucheintrag { wert?: unknown; name: string; zusatz?: string | null }
-export interface Suchgruppe<E extends Sucheintrag = Sucheintrag> { name: string; eintraege: E[] }
+/** hinweis: leise Zeile unter den Einträgen der Gruppe, etwa dass sie noch lädt oder gerade nicht lädt. */
+export interface Suchgruppe<E extends Sucheintrag = Sucheintrag> { name: string; eintraege: E[]; hinweis?: string }
 
 /** Ein Ort auf der Deutschlandkarte: mit anteil, oder mit eigener stufe und eigenem text. */
 export interface Kartenort {
@@ -32,7 +33,7 @@ export interface Balkenzeile { name: string; wert: number | null; text?: string 
 
 /** Eine Säule im Verlauf. */
 export interface Verlaufswert {
-  zeit: string; wert: number | null; text?: string | null; stufe?: Stufe | "" | null; blass?: boolean; href?: string | null;
+  zeit: string; wert: number | null; text?: string | null; stufe?: Stufe | "" | null; blass?: boolean; wenig?: boolean; href?: string | null;
 }
 
 /** Kopf einer Zeile oder Spalte der Kreuztabelle. */

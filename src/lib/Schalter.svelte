@@ -10,15 +10,16 @@
    * Schalter für An und Aus, wirkt sofort.
    * an: der Zustand, bindbar. children: die Beschriftung. onwechsel(an) läuft nach jedem Umschalten.
    */
-  let { an = $bindable(false), disabled = false, children, onwechsel, ...rest }: Props = $props();
+  let { an = $bindable(false), disabled = false, children, onwechsel, onclick, ...rest }: Props = $props();
 
-  function wechsle() {
+  function wechsle(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) {
     an = !an;
     onwechsel?.(an);
+    onclick?.(e);
   }
 </script>
 
-<button type="button" class="schalter" role="switch" aria-checked={an} {disabled} onclick={wechsle} {...rest}>
+<button type="button" class="schalter" role="switch" {...rest} aria-checked={an} {disabled} onclick={wechsle}>
   <i aria-hidden="true"></i>
   {@render children?.()}
 </button>

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, fireEvent } from "@testing-library/svelte";
+import { flushSync } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import Suche from "./Suche.svelte";
 
@@ -45,6 +46,29 @@ describe("Suche", () => {
     expect(erster.querySelector<HTMLElement>(".ende")!.textContent).toBe("Südstadtcenter");
     expect(zweiter.querySelector<HTMLElement>(".ende")).toBeNull();
     expect(zweiter.querySelector("b")!.textContent).toBe("Bebra");
+  });
+
+  it("zeigt den Hinweis einer Gruppe unter ihren Einträgen und auch ohne Einträge", async () => {
+    const { feld } = zeige({ gruppen: [{ ...gruppen[0], hinweis: "lädt noch" }, { name: "Züge", eintraege: [], hinweis: "Züge laden gerade nicht." }] });
+    await tippe(feld, "kobl");
+    expect(screen.getByRole("group", { name: "Bahnhöfe" }).textContent).toContain("lädt noch");
+    expect(screen.getByRole("group", { name: "Züge" }).textContent).toContain("Züge laden gerade nicht.");
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+  });
+
+  it("behält den angesteuerten Eintrag, wenn darüber eine Gruppe dazukommt", async () => {
+    const stand = new SvelteMap([["gruppen", [gruppen[1]]]]);
+    const onwahl = vi.fn();
+    render(Suche, { props: { name: "Ort", wert: "r", onwahl, get gruppen() { return stand.get("gruppen")!; } } });
+    const feld = screen.getByRole<HTMLInputElement>("combobox", { name: "Ort" });
+    await tippe(feld, "rb");
+    await fireEvent.keyDown(feld, { key: "ArrowDown" });
+    expect(markiert(feld)).toBe("RB 26");
+    stand.set("gruppen", gruppen);
+    flushSync();
+    expect(markiert(feld)).toBe("RB 26");
+    await fireEvent.keyDown(feld, { key: "Enter" });
+    expect(onwahl.mock.calls[0][0].wert).toBe("rb-26");
   });
 
   it("öffnet die Liste erst mit Text und meldet jede Eingabe", async () => {

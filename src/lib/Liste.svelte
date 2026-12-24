@@ -24,7 +24,7 @@
    * Tasten: Pfeile, Pos1/Ende, Bild auf/ab, Buchstaben springen zur passenden Option, Enter oder Leertaste wählt,
    * Escape schließt ohne Wahl. Auf dem Telefon kommt die Liste als Blatt von unten.
    */
-  let { name, wert = $bindable(), optionen = [], disabled = false, fehler = "", platzhalter = "Bitte wählen", onwahl, id: eigeneId = "", ...rest }: Props = $props();
+  let { name, wert = $bindable(), optionen = [], disabled = false, fehler = "", platzhalter = "Bitte wählen", onwahl, id: eigeneId = "", onclick, onkeydown, ...rest }: Props = $props();
 
   const vergeben = $props.id();
   const id = $derived(eigeneId || vergeben);
@@ -74,7 +74,16 @@
     return -1;
   }
 
-  function taste(e: KeyboardEvent) {
+  type Knopfereignis<E extends Event> = E & { currentTarget: EventTarget & HTMLButtonElement };
+  function klick(e: Knopfereignis<MouseEvent>) {
+    if (offen) schliesse(); else oeffne();
+    onclick?.(e);
+  }
+  function taste(e: Knopfereignis<KeyboardEvent>) {
+    bediene(e);
+    onkeydown?.(e);
+  }
+  function bediene(e: KeyboardEvent) {
     const n = optionen.length;
     if (!n || disabled) return;
     if (!offen) {
@@ -119,6 +128,7 @@
 
 <Rahmen {name} nameId="{id}-name" {fehler} fehlerId="{id}-fehler" gesperrt={disabled}>
   <button
+    {...rest}
     bind:this={knopf}
     {id}
     type="button"
@@ -126,16 +136,15 @@
     role="combobox"
     value={wert ?? ""}
     {disabled}
-    aria-labelledby={name ? `${id}-name` : undefined}
+    aria-labelledby={name ? `${id}-name` : rest["aria-labelledby"]}
     aria-haspopup="listbox"
     aria-expanded={offen}
     aria-controls="{id}-liste"
     aria-activedescendant={offen ? `${id}-o${aktiv}` : undefined}
     aria-invalid={fehler ? "true" : undefined}
     aria-describedby={fehler ? `${id}-fehler` : undefined}
-    onclick={() => (offen ? schliesse() : oeffne())}
+    onclick={klick}
     onkeydown={taste}
-    {...rest}
   >
     <span class="text" class:leer={!text}>{text || platzhalter}</span>
     <span class="pfeil" class:gedreht={offen}><Symbol name="unten" /></span>

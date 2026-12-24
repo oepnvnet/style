@@ -23,9 +23,11 @@
    * onwahl(eintrag) bei der Wahl mit Klick oder Enter. offen: ob die Liste offen ist, mit bind:offen lesbar.
    * Pfeiltasten wandern über alle Gruppen, Escape schließt erst die Liste und leert beim zweiten Mal den Text.
    * hinweis: Satz als Zeile in der Liste, wenn nichts passt oder die Suche fehlschlug (etwa „Nichts gefunden“).
+   * Eine Gruppe mit eigenem hinweis zeigt ihn unter ihren Einträgen, auch ohne Einträge (etwa „Züge laden gerade nicht“).
    * fehler: Satz direkt unter dem Feld, färbt den Rand rot, ohne die Zeile zu verschieben.
+   * Alles Weitere geht an das <input>; oninput, onkeydown und onblur laufen nach dem, was die Suche selbst damit tut.
    */
-  let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], hinweis = "", fehler = "", onwahl, onsuche, offen = $bindable(false), ...rest }: Props = $props();
+  let { wert = $bindable(""), platzhalter = "", name = "Suche", gruppen = [], hinweis = "", fehler = "", onwahl, onsuche, offen = $bindable(false), oninput, onkeydown, onblur, ...rest }: Props = $props();
 
   // Ein Treffer steht in einer Zeile. Ist der Name zu lang, kürzt die Mitte: Das letzte Stück („Südstadtcenter“,
   // „Hbf“) unterscheidet Halte desselben Orts und bleibt immer ganz.
@@ -37,18 +39,30 @@
   const id = $props.id();
   let feld: HTMLInputElement;
   let aktiv = $state(0);
+  // Der Eintrag, den jemand mit Pfeil oder Zeiger ansteuerte: kommt darüber eine Gruppe dazu, bleibt er gewählt
+  let gemeint = $state.raw<unknown>(undefined);
 
   const eintraege = $derived(gruppen.flatMap((g) => g.eintraege));
-  const zeigt = $derived(offen && wert.length > 0 && eintraege.length > 0);
-  const zeigtHinweis = $derived(offen && wert.length > 0 && !eintraege.length && !!hinweis);
-  const index = $derived(Math.min(aktiv, eintraege.length - 1));
+  const zeigt = $derived(offen && wert.length > 0 && gruppen.some((g) => g.eintraege.length || g.hinweis));
+  const zeigtHinweis = $derived(offen && wert.length > 0 && !zeigt && !!hinweis);
+  const index = $derived.by(() => {
+    const i = gemeint === undefined ? -1 : eintraege.findIndex((e) => (e.wert ?? e.name) === gemeint);
+    return i >= 0 ? i : Math.min(aktiv, eintraege.length - 1);
+  });
   // Fortlaufende Nummer je Eintrag über alle Gruppen hinweg
   const nummern = $derived(gruppen.map((_, g) => gruppen.slice(0, g).reduce((n, x) => n + x.eintraege.length, 0)));
 
-  function eingabe() {
+  type Feldereignis<E extends Event> = E & { currentTarget: EventTarget & HTMLInputElement };
+  function eingabe(e: Feldereignis<Event>) {
     offen = true;
-    aktiv = 0;
+    steuere(0, false);
     onsuche?.(wert);
+    oninput?.(e as Parameters<NonNullable<typeof oninput>>[0]);
+  }
+
+  function steuere(i: number, bewusst = true) {
+    aktiv = i;
+    gemeint = bewusst && eintraege[i] ? eintraege[i].wert ?? eintraege[i].name : undefined;
   }
 
   function waehle(eintrag: E) {
@@ -60,18 +74,22 @@
   function leere() {
     wert = "";
     offen = false;
-    aktiv = 0;
+    steuere(0, false);
     onsuche?.("");
     feld.focus();
   }
 
-  function taste(e: KeyboardEvent) {
+  function taste(e: Feldereignis<KeyboardEvent>) {
+    bediene(e);
+    onkeydown?.(e);
+  }
+  function bediene(e: KeyboardEvent) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!eintraege.length) return;
       e.preventDefault();
       if (!zeigt) { offen = true; return; }
       const schritt = e.key === "ArrowDown" ? 1 : -1;
-      aktiv = (index + schritt + eintraege.length) % eintraege.length;
+      steuere((index + schritt + eintraege.length) % eintraege.length);
     } else if (e.key === "Enter") {
       if (!zeigt || index < 0) return;
       e.preventDefault();
@@ -97,6 +115,7 @@
   <div class="eingabe" class:falsch={fehler} onpointerdown={zumFeld}>
     <Symbol name="suche" />
     <input
+      {...rest}
       bind:this={feld}
       bind:value={wert}
       type="text"
@@ -113,8 +132,7 @@
       aria-activedescendant={zeigt && index >= 0 ? `${id}-${index}` : undefined}
       oninput={eingabe}
       onkeydown={taste}
-      onblur={() => (offen = false)}
-      {...rest}
+      onblur={(e) => { offen = false; onblur?.(e); }}
     />
     {#if wert}
       <span class="leeren"><Knopf art="text" symbol="zu" aria-label="Suche leeren" onclick={leere} /></span>
@@ -127,17 +145,18 @@
   <div class="vorschlaege" id="{id}-liste" role="listbox" tabindex="-1" aria-label={name} hidden={!zeigt && !zeigtHinweis} onpointerdown={(e) => e.preventDefault()}>
     {#if zeigtHinweis}<div class="hinweis" role="status">{hinweis}</div>{/if}
     {#each gruppen as gruppe, g}
-      {#if gruppe.eintraege.length}
+      {#if gruppe.eintraege.length || gruppe.hinweis}
         <div role="group" aria-labelledby="{id}-g{g}">
           <div class="gruppe" id="{id}-g{g}">{gruppe.name}</div>
           {#each gruppe.eintraege as eintrag, e}
             {@const i = nummern[g] + e}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div class="eintrag" class:an={i === index} id="{id}-{i}" role="option" tabindex="-1" aria-selected={i === index}
-              onclick={() => waehle(eintrag)} onpointermove={() => (aktiv = i)}>
+              onclick={() => waehle(eintrag)} onpointermove={() => { if (i !== index) steuere(i); }}>
               <b title={eintrag.name}><span class="anfang">{teile(eintrag.name)[0]}</span>{#if teile(eintrag.name)[1]}<span class="ende">{teile(eintrag.name)[1]}</span>{/if}</b>{#if eintrag.zusatz}<span class="zusatz">{eintrag.zusatz}</span>{/if}
             </div>
           {/each}
+          {#if gruppe.hinweis}<div class="hinweis" role="status">{gruppe.hinweis}</div>{/if}
         </div>
       {/if}
     {/each}
