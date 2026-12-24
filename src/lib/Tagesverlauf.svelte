@@ -22,7 +22,7 @@
    * im Titel und zählt nicht für die Obergrenze, lässt sich aber wählen.
    * wahlbar: die Säulen sind Knöpfe und wählen ein Fenster von drei Stunden; gewaehlt ist dessen erste Stunde oder null.
    * onwahl(stunde) meldet die neue Wahl. Gewählte Stunden ohne Wert tragen einen dunklen Strich auf der Achse.
-   * Stunden ohne Wert (fehlt am Ende, null oder ohne anteil) bleiben leer; ohne jeden Wert steht „Noch keine Daten“ über der Achse.
+   * Stunden ohne Wert (fehlt am Ende, null oder ohne anteil) bleiben leer; ohne jeden Wert steht „Keine Daten“ über der Achse.
    * ab: die Uhrzeit der ersten Säule. werte[i] ist die Stunde ab + i, über Mitternacht weiter; für die letzten 24 Stunden
    * etwa ab={6}: die Achse zeigt 6 … 5 Uhr, die neueste Stunde rechts. gewaehlt und onwahl zählen Säulen, nicht Uhrzeiten.
    * zeitraum: kurze Angabe unter der Achse (Vorgabe: „Letzte 24 Stunden“, wenn ab ≠ 0, sonst leer).
@@ -90,7 +90,7 @@
         </span>
       {/if}
     {/each}
-    {#if leer}<p class="keine">{nurWenig ? "Zu wenig Fahrten für eine Aussage" : "Noch keine Daten"}</p>{/if}
+    {#if leer}<p class="keine"><span>{nurWenig ? "Zu wenig Fahrten für eine Aussage" : "Keine Daten"}</span></p>{/if}
   </div>
   <div class="stunden" aria-hidden="true">
     {#each saeulen as s}<span>{#if s.uhr % 3}{""}{:else if s.uhr === 0 && rollend}0<span class="wort">{" Uhr"}</span>{:else}{s.uhr}{/if}</span>{/each}
@@ -123,6 +123,8 @@
   .ohne.an { height: 4px; border-radius: 2px; background: var(--tinte); }
   .keine { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none;
     font-size: var(--t-klein); line-height: 16px; color: var(--tinte-2); }
+  /* Die Linien der Achse laufen nicht durch den Satz */
+  .keine span { padding: 0 var(--a-2); background: var(--grund); }
   button.spalte:hover .blass { opacity: .6; }
 
   .gut { --f: var(--f-gut); }

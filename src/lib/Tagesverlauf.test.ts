@@ -126,7 +126,7 @@ describe("Tagesverlauf", () => {
     const { container } = render(Tagesverlauf, { werte: [] });
     expect(container.querySelectorAll<HTMLElement>(".saeule")).toHaveLength(0);
     expect(container.querySelectorAll<HTMLElement>(".ohne")).toHaveLength(24);
-    expect(container.querySelector<HTMLElement>(".keine")!.textContent).toBe("Noch keine Daten");
+    expect(container.querySelector<HTMLElement>(".keine")!.textContent).toBe("Keine Daten");
     expect(container.querySelectorAll("em")).toHaveLength(0);
     const marken = [...container.querySelectorAll<HTMLElement>(".stunden > span")].map((s) => s.textContent).filter(Boolean);
     expect(marken).toEqual(["0", "3", "6", "9", "12", "15", "18", "21"]);
