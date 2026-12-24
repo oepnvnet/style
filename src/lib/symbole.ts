@@ -3,8 +3,9 @@
 // Zeichen fremder Marken führt Lucide nicht: sie kommen unverändert aus Simple Icons (simpleicons.org, CC0) und sind
 // gefüllt statt gestrichen. Sie stehen nur für den Verweis auf das eigene Konto dort.
 import {
-  Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Elevator, ExternalLink, Info, Link, ListFilter, LoaderCircle, LocateFixed, Maximize, Menu, Minus, Moon, Plus,
-  Search, StairsArrowUpRight, Sun, TriangleAlert, X, type IconNode,
+  Ban, Bike, Calendar, Car, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Construction, Elevator,
+  ExternalLink, Info, Layers, Link, ListFilter, LoaderCircle, LocateFixed, Maximize, Menu, Minus, Moon, Plus,
+  Route, Scooter, Search, StairsArrowUpRight, Sun, TriangleAlert, X, type IconNode,
 } from "lucide";
 
 const marke = (d: string): IconNode => [["path", { d, fill: "currentColor", stroke: "none" }]];
@@ -40,6 +41,13 @@ export const SYMBOLE = {
   menue: Menu,
   extern: ExternalLink,
   vollbild: Maximize,
+  ebenen: Layers,
+  strecke: Route,
+  baustelle: Construction,
+  sperrung: Ban,
+  rad: Bike,
+  roller: Scooter,
+  auto: Car,
   ...MARKEN,
 } satisfies Record<string, IconNode>;
 
