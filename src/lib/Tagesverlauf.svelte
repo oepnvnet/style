@@ -21,7 +21,7 @@
    * wenig: in der Stunde hielt zu wenig für eine Aussage (ein einziger Bus nachts um eins); sie bleibt ohne Säule, sagt es
    * im Titel und zählt nicht für die Obergrenze, lässt sich aber wählen.
    * wahlbar: die Säulen sind Knöpfe und wählen ein Fenster von drei Stunden; gewaehlt ist dessen erste Stunde oder null.
-   * onwahl(stunde) meldet die neue Wahl.
+   * onwahl(stunde) meldet die neue Wahl. Gewählte Stunden ohne Wert tragen einen dunklen Strich auf der Achse.
    * Stunden ohne Wert (fehlt am Ende, null oder ohne anteil) bleiben leer; ohne jeden Wert steht „Noch keine Daten“ über der Achse.
    * ab: die Uhrzeit der ersten Säule. werte[i] ist die Stunde ab + i, über Mitternacht weiter; für die letzten 24 Stunden
    * etwa ab={6}: die Achse zeigt 6 … 5 Uhr, die neueste Stunde rechts. gewaehlt und onwahl zählen Säulen, nicht Uhrzeiten.
@@ -83,7 +83,7 @@
           tabindex={(gewaehlt == null ? s.h === 0 : s.h === gewaehlt + 1) ? 0 : -1}
           onclick={() => waehle(s.h - 1)}
           onkeydown={taste}
-        >{#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" class:blass={gewaehlt != null && !imFenster(s.h)} style:--hoehe="{s.hoehe}%"></i>{/if}</button>
+        >{#if s.leer}<i class="ohne" class:an={imFenster(s.h)}></i>{:else}<i class="saeule {s.stufe}" class:blass={gewaehlt != null && !imFenster(s.h)} style:--hoehe="{s.hoehe}%"></i>{/if}</button>
       {:else}
         <span class="spalte" role="img" title={s.wort} aria-label={s.wort}>
           {#if s.leer}<i class="ohne"></i>{:else}<i class="saeule {s.stufe}" style:--hoehe="{s.hoehe}%"></i>{/if}
@@ -119,6 +119,8 @@
   .blass { opacity: .32; }
   /* Eine Stunde ohne Wert: nur ein Strich auf der Achse, damit der Tag seine Länge behält */
   .ohne { display: block; width: 100%; height: 2px; border-radius: 1px; background: var(--linie); }
+  /* Gewählt, aber noch ohne Wert (die laufende Stunde): der Strich wird kräftig, damit man die Wahl sieht */
+  .ohne.an { height: 4px; border-radius: 2px; background: var(--tinte); }
   .keine { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none;
     font-size: var(--t-klein); line-height: 16px; color: var(--tinte-2); }
   button.spalte:hover .blass { opacity: .6; }

@@ -117,6 +117,11 @@ describe("Tagesverlauf", () => {
     expect(onwahl).toHaveBeenCalledWith(0);
   });
 
+  it("zeigt die Wahl auch an Stunden, die noch keinen Wert haben", () => {
+    const { container } = render(Tagesverlauf, { werte: Array.from({ length: 20 }, () => ({ anteil: 92 })), wahlbar: true, gewaehlt: 19 });
+    expect([...container.querySelectorAll(".ohne")].map((o) => o.classList.contains("an"))).toEqual([true, true, false, false]);
+  });
+
   it("zeichnet ohne Werte die leere Achse und sagt, dass noch keine Daten da sind", () => {
     const { container } = render(Tagesverlauf, { werte: [] });
     expect(container.querySelectorAll<HTMLElement>(".saeule")).toHaveLength(0);
