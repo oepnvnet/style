@@ -3,6 +3,7 @@
   import type { Kartenort, Stufe } from "./typen.ts";
   import { FELD, LAENDER, lage } from "./daten/laender.ts";
   import { stufe, prozent } from "./stufe.ts";
+  import { trefferflaechen } from "./treffer.ts";
 
   interface Props extends HTMLAttributes<HTMLDivElement> {
     orte?: O[];
@@ -15,7 +16,8 @@
 
   /**
    * Deutschland mit seinen Ländern, jeder Ort ein gleich großer Punkt in der Farbe seiner Pünktlichkeit.
-   * Unter der Karte steht, was die drei Farben heißen.
+   * Die Prozente an den großen Orten tragen dieselbe Farbe wie ihr Punkt; so erklären sie die Farben, ohne Legende.
+   * Ein Tippen bis 22 Pixel neben einem Punkt trifft ihn noch; liegen mehrere so nah, gilt der nächste.
    * orte: [{ name, lon, lat, anteil, gewicht, rang }], gewicht 1, 2 oder 3.
    * Orte mit einem gewicht ab beschriften (Vorgabe 3) tragen ihren Namen. rang (etwa die Einwohnerzahl) sagt,
    * wer bei Gedränge zuerst beschriftet wird; ohne rang zählt das gewicht, dann die Reihenfolge in orte.
@@ -25,7 +27,8 @@
    * näher als 8 Pixel an eine andere Beschriftung, weicht sie nach links, oben oder unten aus; geht nichts davon, entfällt sie.
    * Der Ort behält dann seinen Namen im Titel. beschriftungLinks: Namen, deren Beschriftung immer links steht.
    * Für andere Werte als die Pünktlichkeit: jeder Ort bringt seine stufe ("gut", "zaeh", "schlecht") und seinen text
-   * („4,2 min im Mittel“) mit, und legende [{ stufe, text }] sagt unter der Karte, was die Farben heißen.
+   * („4,2 min im Mittel“) mit, und legende [{ stufe, text }] sagt unter der Karte, was die Farben heißen. Ohne legende
+   * steht dort nichts.
    */
   let { orte = [], gewaehlt = null, onwahl, beschriftungLinks = [], beschriften = 3, legende = null, ...rest }: Props = $props();
 
@@ -92,6 +95,9 @@
       ]),
     ];
   }
+  // 44 Pixel Platz zum Tippen um jeden Punkt, gleich wie klein die Karte ist
+  const treffer = $derived(trefferflaechen(punkte.map((p) => [p.x, p.y]), Math.max(RADIUS + 8, 22 * pixel)).map((f) => f.map((e) => e.map((z) => z.toFixed(1)).join(",")).join(" ")));
+
   const ueberlapp = ([a0, b0, a1, b1]: Kasten, [c0, d0, c1, d1]: Kasten) => Math.max(0, Math.min(a1, c1) - Math.max(a0, c0)) * Math.max(0, Math.min(b1, d1) - Math.max(b0, d0));
 
   const beschriftungen = $derived.by(() => {
@@ -140,10 +146,10 @@
 <svg bind:this={svg} class="karte" viewBox="0 0 {FELD.breite} {FELD.hoehe}" width="100%" role="group" aria-label="Deutschland, jeder Ort in der Farbe seiner Pünktlichkeit">
   {#each LAENDER as land}<path class="land" d={land.d} />{/each}
 
-  {#each punkte as p (p.ort.name)}
+  {#each punkte as p, i (p.ort.name)}
     <g class="ort" role="button" tabindex="0" aria-label={p.titel} aria-current={p.ort.name === gewaehlt ? "true" : undefined} onclick={() => onwahl?.(p.ort)} onkeydown={(e) => taste(e, p.ort)}>
       <title>{p.titel}</title>
-      <circle class="treffer" cx={p.x} cy={p.y} r={Math.max(p.r + 4, 14)} />
+      <polygon class="treffer" points={treffer[i]} />
       <circle class="punkt {p.stufe}" cx={p.x} cy={p.y} r={p.r} />
       {#if p.ort.name === gewaehlt}<circle class="ring" cx={p.x} cy={p.y} r={p.r + 5.5} />{/if}
       <circle class="fokus" cx={p.x} cy={p.y} r={p.r + 9} />
@@ -151,13 +157,11 @@
   {/each}
 
   {#each beschriftungen as p (p.ort.name)}
-    <text class="name" x={p.x} y={p.y} text-anchor={p.anker} style:font-size="{schrift}px" style:stroke-width={3 * k} aria-hidden="true">{p.ort.name} <tspan>{p.wert}</tspan></text>
+    <text class="name" x={p.x} y={p.y} text-anchor={p.anker} style:font-size="{schrift}px" style:stroke-width={3 * k} aria-hidden="true">{p.ort.name} <tspan class={p.stufe}>{p.wert}</tspan></text>
   {/each}
 </svg>
 {#if legende}
   <p class="farben">{#each legende as l}<span><i class={l.stufe}></i>{l.text}</span>{" "}{/each}</p>
-{:else}
-  <p class="farben"><span><i class="gut"></i>meist pünktlich</span> <span><i class="zaeh"></i>öfter zu spät</span> <span><i class="schlecht"></i>oft zu spät</span></p>
 {/if}
 </div>
 
@@ -178,7 +182,9 @@
 
   /* Ein Rand in der Farbe des Landes hält die Schrift lesbar, wo sie Grenzen oder einen kleinen Punkt streift */
   .name { font-weight: 600; fill: var(--tinte); stroke: var(--flaeche); stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
-  .name tspan { font-weight: 400; fill: var(--tinte-2); }
+  .name .gut { fill: var(--gut); }
+  .name .zaeh { fill: var(--zaeh); }
+  .name .schlecht { fill: var(--schlecht); }
 
   /* Was die Farben heißen, in einer Zeile unter der Karte; auf schmalen Schirmen bricht sie zwischen den Stufen um */
   .farben { display: flex; flex-wrap: wrap; gap: var(--a-1) var(--a-4); margin: var(--a-2) 0 0; font-size: var(--t-klein); line-height: 16px;

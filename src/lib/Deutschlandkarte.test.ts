@@ -39,11 +39,10 @@ describe("Deutschlandkarte", () => {
     expect(ort("Bonn").querySelector<HTMLElement>(".punkt")!.classList.contains("gut")).toBe(true);
   });
 
-  it("sagt unter der Karte in einfachen Worten, was die drei Farben heißen", () => {
-    const { container } = karte();
-    const farben = container.querySelector<HTMLElement>(".farben");
-    expect(farben!.textContent.replace(/[ \n\t]+/g, " ").trim()).toBe("meist pünktlich öfter zu spät oft zu spät");
-    expect([...farben!.querySelectorAll("i")].map((i) => i.classList[0])).toEqual(["gut", "zaeh", "schlecht"]);
+  it("färbt die Prozente am Namen wie den Punkt, statt die Farben darunter zu erklären (#2)", () => {
+    const { container } = render(Deutschlandkarte, { orte: [{ name: "Köln", lon: 6.96, lat: 50.94, anteil: 78, gewicht: 3 }, { name: "Kiel", lon: 10.13, lat: 54.31, anteil: 96, gewicht: 3 }] });
+    expect([...container.querySelectorAll("text.name tspan")].map((t) => [t.textContent, t.classList[0]])).toEqual([["78\u00a0%", "schlecht"], ["96\u00a0%", "gut"]]);
+    expect(container.querySelector(".farben")).toBeNull();
   });
 
   it("lässt Orte außerhalb Deutschlands weg", () => {
