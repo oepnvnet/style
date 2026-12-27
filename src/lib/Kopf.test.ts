@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, fireEvent } from "@testing-library/svelte";
 import Kopf from "./Kopf.svelte";
-import { passend } from "./kopf.ts";
+import { freieKante, passend } from "./kopf.ts";
 
 afterEach(cleanup);
 
@@ -26,6 +26,17 @@ describe("passend", () => {
     // Ohne weitere Einträge braucht es Mehr nur, wenn nicht alle passen
     expect(passend([80, 80], 184, 60, 24, false)).toBe(2);
     expect(passend([80, 80], 183, 60, 24, false)).toBe(1);
+  });
+});
+
+describe("freieKante", () => {
+  const leiste = [{ left: 184, right: 256 }, { left: 284, right: 326 }, { left: 352, right: 395 }, { left: 419, right: 473 }];
+  it("schneidet keinen Eintrag der Leiste an", () => {
+    expect(freieKante(391, leiste, 12)).toBe(407);
+    expect(freieKante(400, leiste, 12)).toBe(407); // dicht dahinter
+    expect(freieKante(410, leiste, 12)).toBe(410); // in der Lücke: der nächste ist ganz verdeckt
+    expect(freieKante(685, leiste, 12)).toBe(685);
+    expect(freieKante(176, leiste, 12)).toBe(176); // vor der Leiste
   });
 });
 

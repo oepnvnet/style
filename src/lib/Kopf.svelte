@@ -6,7 +6,7 @@
   import Suche from "./Suche.svelte";
   import Symbol from "./Symbol.svelte";
   import Zeichen from "./Zeichen.svelte";
-  import { passend } from "./kopf.ts";
+  import { freieKante, passend } from "./kopf.ts";
 
   interface Props {
     eintraege?: Seite[];
@@ -80,7 +80,8 @@
       const telefon = typeof matchMedia === "function" && matchMedia("(max-width: 640px)").matches;
       feld = telefon
         ? { rechts: 0, breite: p.width, offen: i.width }
-        : { rechts: i.right - p.right, breite: p.width, offen: Math.min(480, p.right - Math.max(m.right, leiste.getBoundingClientRect().left - 8)) };
+        : { rechts: i.right - p.right, breite: p.width, offen: p.right - freieKante(Math.max(p.right - 480, m.right, leiste.getBoundingClientRect().left - 8),
+            [...leiste.children].map((e) => e.getBoundingClientRect()), 12) };
     }
   }
   $effect(() => {
