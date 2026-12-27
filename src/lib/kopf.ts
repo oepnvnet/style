@@ -11,3 +11,12 @@ export function passend(breiten: number[], platz: number, mehrBreite: number, ab
   while (n > 0 && summe(n) + abstand + mehrBreite > platz) n--;
   return n;
 }
+
+/**
+ * Linke Kante des offenen Suchfelds. Es deckt Einträge der Leiste nur ganz zu: Fiele `links` in einen hinein oder dicht
+ * dahinter, beginnt es erst mit `luft` hinter ihm.
+ */
+export function freieKante(links: number, eintraege: { left: number; right: number }[], luft: number) {
+  const e = eintraege.find((x) => x.left < links && links < x.right + luft);
+  return e ? e.right + luft : links;
+}
